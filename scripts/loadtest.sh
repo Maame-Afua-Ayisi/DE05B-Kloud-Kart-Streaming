@@ -38,7 +38,7 @@ for R in "$@"; do
   date -u +%FT%TZ > "$D/gen_start.txt"
   python -u event_generator.py --cohort cohort_1 --out landing --rate "$R" --minutes "$STEP_MIN" > "$D/generator.log" 2>&1
   GEN_END=$(date +%s); date -u +%FT%TZ > "$D/gen_end.txt"
-  LANDED=$(find landing -name 'events_*.csv' | wc -l)
+  LANDED=$(find landing checkpoints/landing_archive -name 'events_*.csv' 2>/dev/null | wc -l)
   PENDING=$(docker compose exec -T db sh -c "psql -U \"\$POSTGRES_USER\" -d \"\$POSTGRES_DB\" -At -c \"select count(*) from file_ingest_log where query_name='$Q'\"" | tr -d '\r')
   PENDING=$(( LANDED - PENDING ))
   DRAIN=-1

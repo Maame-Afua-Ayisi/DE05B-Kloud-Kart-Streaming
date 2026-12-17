@@ -48,15 +48,16 @@ def money(x) -> Decimal:
     return Decimal(str(x)).quantize(Decimal("0.01")) if x is not None else None
 
 
+args_archive = [None]
+
+
 def read_feed(folders, committed: set[str] | None):
     """Expected state from the files on disk, landing order (mtime, name)."""
     files = []
     for d in folders:
         if d and Path(d).is_dir():
-            files += [p for p in Path(d).glob("events_*.csv")]
-            arch = Path(d) / "_archive"            # Spark cleanSource=archive keeps the full path below it
-            if arch.is_dir():
-                files += [p for p in arch.rglob("events_*.csv")]
+            # the archive keeps each file's full source path below it, so search recursively
+            files += [p for p in (Path(d).rglob("events_*.csv") if d == args_archive[0] else Path(d).glob("events_*.csv"))]
     files.sort(key=lambda p: (p.stat().st_mtime, p.name))
     per_file, valid, quarantine, seen = {}, {}, {}, set()
     for p in files:
@@ -307,7 +308,7 @@ def main():
     ap.add_argument("--query", default="stream_v1", help="ledger/ingest-log query name")
     ap.add_argument("--scoreboards", default="v1", help="comma list of scoreboard specs to check")
     ap.add_argument("--landing", default=os.environ.get("LANDING_DIR", "/opt/kloudkart/landing"))
-    ap.add_argument("--archive", default=os.environ.get("ARCHIVE_DIR", ""))
+    ap.add_argument("--archive", default=os.environ.get("ARCHIVE_DIR", "/opt/kloudkart/checkpoints/landing_archive"))
     ap.add_argument("--grace", type=float, default=60, help="seconds a landed file may wait uncommitted")
     ap.add_argument("--repair", action="store_true")
     ap.add_argument("--wait-idle", type=float, default=0,
@@ -315,6 +316,7 @@ def main():
     args = ap.parse_args()
     specs = [SB.get(s) for s in args.scoreboards.split(",")]
     args.queries = args.query.split(",")
+    args_archive[0] = args.archive
 
     import psycopg
     conn = psycopg.connect(application_name="kloudkart_reconcile")

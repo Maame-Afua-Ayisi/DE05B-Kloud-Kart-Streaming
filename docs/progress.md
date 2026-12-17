@@ -6,13 +6,13 @@ Cohort: `cohort_1` · Machine: see [machine.md](machine.md) · Stretch (Kafka): 
 |---|---|---|---|
 | 0 | Setup: containers up, `.env` (not committed), `.gitignore` before first commit | done | `docker compose ps`; commit `0cf2c26` |
 | 1 | `data_findings.md`: every defect found, quantified, reconciled, ranked | done (house template) | [evidence/feed_analysis_flash.md](evidence/feed_analysis_flash.md), [evidence/partial_watch.txt](evidence/partial_watch.txt) |
-| 2 | Streaming pipeline + SQL (raw, quarantine, ledger, latency, scoreboard) | not started | |
-| 3 | `decisions/` ADR-001 write strategy, ADR-002 duplicate safety, ADR-003 late data, `latency_report.md` | not started | |
-| 4 | Load test + ADR-004 "Is Spark justified at this volume?" | not started | |
-| 5 | Freshness alert + ADR-005, demonstrated firing and clearing | not started | |
-| 6 | `runbook.md` + `postmortem.md` (drill rehearsals, `reconcile.py`) | not started | |
+| 2 | Streaming pipeline + SQL (raw, quarantine, ledger, latency, scoreboard) | done; reconcile 13/13 PASS on live runs, replay inserts 0 | `jobs/stream_job.py`, `sql/`, [evidence/latency_normal20_noarchive/reconcile.txt](evidence/latency_normal20_noarchive/reconcile.txt) |
+| 3 | `decisions/` ADR-001 write strategy, ADR-002 duplicate safety, ADR-003 late data, `latency_report.md` | ADRs drafted; 20-min run #1 p95 13.8 s; final run (archive on) in progress; flash run next | `decisions/`, [evidence/latency_normal20_noarchive/summary.txt](evidence/latency_normal20_noarchive/summary.txt) |
+| 4 | Load test + ADR-004 "Is Spark justified at this volume?" | tooling ready (`scripts/loadtest.sh`, `jobs/simple_ingester.py`); volumes translated | [evidence/volume_translation.txt](evidence/volume_translation.txt) |
+| 5 | Freshness alert + ADR-005, demonstrated firing and clearing | monitor built, 0 false alarms over a 20-min run; ADR drafted; demo pending | `jobs/freshness_monitor.py`, `decisions/ADR-005-freshness-alert.md` |
+| 6 | `runbook.md` + `postmortem.md` (drill rehearsals, `reconcile.py`) | runbook drafted; reconcile + sabotage test done; drill scripts ready, rehearsals pending | `docs/runbook.md`, `scripts/drill1_rehearse.sh`, `scripts/drill2_ship.sh` |
 | 7 | `client_memo.md` (memo to Nana) | not started | |
-| 8 | One improvement beyond the brief: `improvement.md` + the thing built | not started | |
+| 8 | One improvement beyond the brief: `improvement.md` + the thing built | built (`jobs/conversion_watch.py` + `tools/promo_scenario.py`); demo pending | |
 | S | Stretch: folder → Kafka + ADR-007 | not decided | |
 
 ## Open decisions / assumptions logged

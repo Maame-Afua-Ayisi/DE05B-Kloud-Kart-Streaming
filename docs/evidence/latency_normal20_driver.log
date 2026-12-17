@@ -1,0 +1,5 @@
+no stream job running
+reset done: tables empty, landing empty, checkpoint(s) stream_v1 removed
+started stream_v1; log: checkpoints/logs/stream_v1.log
+job ready 2026-12-17T12:04:01Z
+generator start 2026-12-17T12:04:01Z: python event_generator.py --cohort cohort_1 --out landing --minutes 20

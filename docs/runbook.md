@@ -1,6 +1,6 @@
 # Runbook: Kloud Kart live shopper pipeline
 
-For the on-call data engineer. You don't need to have seen the code. Every command runs from the repo root on the host, in **Git Bash** (Windows) or any bash shell. Nothing here asks you to type or print a password: the scripts use `.env`, which you never open in front of anyone.
+For the on-call data engineer. You don't need to have seen the code. Every command runs from the repo root on the host, in **Git Bash** (Windows) or any bash shell. Nothing here asks you to type or print a credential: the scripts read `.env`, which you never open in front of anyone.
 
 ## 1. What is running
 
@@ -9,7 +9,7 @@ storefront ──CSV files every ~3 s──▶ landing/            (host folder,
                                         │
              spark container: stream_job.py (Spark Structured Streaming, query "stream_v1")
                every 5 s: list new files → parse → ONE PostgreSQL transaction per batch
-               processed files are moved to landing/_archive/
+               processed files are moved to checkpoints/landing_archive/
                progress kept in checkpoints/stream_v1/  (offsets/ = batches planned, commits/ = batches finished)
                                         │
              db container (PostgreSQL): raw_events, quarantine, scoreboard_minute,
@@ -127,7 +127,7 @@ It does, with a timestamp per step in `docs/evidence/drill2_v2_<time>/steps.log`
 6. **Reconciles** both versions: every window of both scoreboards against a recount from the files, plus "rolled up to category × day, old == new".
 
 **The cut-over, precisely:**
-- Files v1 committed were moved to `landing/_archive/` and are never seen by v2.
+- Files v1 committed were moved to `checkpoints/landing_archive/` and are never seen by v2.
 - Files still in `landing/` at cut-over (listed in `landing_files_at_cutover.txt`) are read by v2.
 - Any of those that v1 had already committed insert **0 rows** (primary key), so the overlap can't double-count.
 - Nothing is skipped: every file is either in v1's ingest log or v2's. `reconcile.py --query stream_v1,stream_v2` checks exactly that ("pending files" and "per-file rows").
@@ -147,6 +147,7 @@ v1 resumes where it stopped. Files processed only by v2 are already in `raw_even
 |---|---|---|
 | Job running | **Never** | Spark is writing it. |
 | Job crashed or was killed (Drill 1) | **Never** | It holds the in-flight batch id. Restart from it. |
+| `checkpoints/landing_archive/` (processed feed files, not a checkpoint) | **Never** while the pipeline is in use | It's the reconciler's copy of the feed: the proof for both drills. |
 | A new version is shipped (Drill 2) | **Archive, don't delete** | Keep `checkpoints/archive/stream_v1_<time>` until the new version has run a full day and `reconcile.py` PASSes. It's your rollback. |
 | New version proven (reconcile PASS after ≥ 1 day) | **Yes**, the archived one only | Nothing reads it any more. |
 | Checkpoint corrupted (job won't start, error mentions `offsets` / `commits` / metadata) | **Move it aside**, then start fresh | A fresh checkpoint re-lists everything still in `landing/` (archived files aren't re-read). The primary key makes re-reads harmless. Then run `reconcile.py --repair`. |
@@ -176,6 +177,6 @@ It re-reads every landed file (landing + archive) with the shared rules and comp
 ## 9. Traps
 
 - **Restarting the event generator into a live pipeline** with the same cohort re-sends old event ids (simulator behaviour, data_findings F-14). The new rows are dropped as duplicates and the scoreboard looks frozen. For tests, reset first: `scripts/reset_test_env.sh --yes`.
-- **Re-upload test (`--replay`)**: processed files live in `landing/_archive/opt/kloudkart/landing/`, so replay from there: `python event_generator.py --replay landing/_archive/opt/kloudkart/landing --out landing`.
+- **Re-upload test (`--replay`)**: processed files live in `checkpoints/landing_archive/opt/kloudkart/landing/` (Spark keeps the full source path), so replay from there: `python event_generator.py --replay checkpoints/landing_archive/opt/kloudkart/landing --out landing`.
 - **Git Bash on Windows** rewrites arguments that start with `/` into Windows paths. The scripts set `MSYS_NO_PATHCONV=1`. Do the same for hand-typed `docker compose exec … /opt/...` commands: `export MSYS_NO_PATHCONV=1`.
 - **Port 4040** belongs to another lab's container on this machine; this Spark UI is on **4042**.

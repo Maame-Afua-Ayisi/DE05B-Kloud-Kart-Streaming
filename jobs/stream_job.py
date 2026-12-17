@@ -156,9 +156,9 @@ def main():
     ap.add_argument("--checkpoint-root", default=os.environ.get("CHECKPOINT_DIR", "/opt/kloudkart/checkpoints"))
     ap.add_argument("--trigger-seconds", type=float, default=5.0)
     ap.add_argument("--max-files-per-trigger", type=int, default=50)
-    ap.add_argument("--archive-dir", default=os.environ.get("ARCHIVE_DIR", "/opt/kloudkart/landing/_archive"),
-                    help="cleanSource=archive into this folder ('' = keep files in landing). "
-                         "Spark skips '_' folders when listing landing.")
+    ap.add_argument("--archive-dir", default=os.environ.get("ARCHIVE_DIR", "/opt/kloudkart/checkpoints/landing_archive"),
+                    help="cleanSource=archive into this folder ('' = keep files in landing). Spark refuses an "
+                         "archive inside the source folder; checkpoints/ is the only other writable mount.")
     ap.add_argument("--scoreboards", default="v1",
                     help="comma list of scoreboard specs this job maintains (e.g. v1,v2 during a Drill 2 parallel run)")
     ap.add_argument("--shuffle-partitions", type=int, default=2)

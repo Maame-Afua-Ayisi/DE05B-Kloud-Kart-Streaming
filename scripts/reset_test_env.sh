@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # TEST USE ONLY. Wipes the pipeline's state for a clean measured run:
-# stops the job, empties every pipeline table, deletes ./landing/* and the
+# stops the job, empties every pipeline table, deletes ./landing/*, the archive of processed files (checkpoints/landing_archive) and the
 # given checkpoint. Generator runs of the same cohort re-use event ids
 # (data_findings F-14), so each measured run starts here.
 #   scripts/reset_test_env.sh --yes [checkpoint_name ...]   (default stream_v1)
@@ -19,5 +19,6 @@ DO $$ DECLARE t text; BEGIN
   END LOOP; END $$;
 SQL
 find landing -mindepth 1 -delete 2>/dev/null || true
+rm -rf checkpoints/landing_archive
 for c in "${@:-stream_v1}"; do rm -rf "checkpoints/$c"; done
 echo "reset done: tables empty, landing empty, checkpoint(s) ${*:-stream_v1} removed"

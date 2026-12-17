@@ -1,0 +1,7 @@
+purchase share of valid events (feed): 867/31145 = 2.7838%
+normal feed actually delivers: 31657 rows / 1204 s = 26.3 events/s (25.9 valid unique events/s)
+4,000 orders/day -> 143,691 events/day -> 1.66 events/s averaged over 24 h
+flash sale (a normal day's traffic again, inside 2 h): 1.66 + 143,691/7200 s = 21.6 events/s for 2 h
+tripled: 4.99 events/s average; tripled + flash: 64.9 events/s
+  with an assumed busy-hour factor of 3x the daily average: today 5.0, tripled 15.0 events/s
+  with an assumed busy-hour factor of 5x the daily average: today 8.3, tripled 24.9 events/s
