@@ -1,0 +1,11 @@
+sending SIGTERM to 449
+stopped
+reset done: tables empty, landing empty, checkpoint(s) stream_v1 removed
+started stream_v1; log: checkpoints/logs/stream_v1.log
+job ready 2026-12-17T11:39:50Z
+generator start 2026-12-17T11:39:51Z: python event_generator.py --cohort cohort_1 --out landing --minutes 20
+generator end 2026-12-17T11:59:52Z
+files=399 rows=31538 landed 2026-12-17 11:39:51.289+00 .. 2026-12-17 11:59:48.931+00
+landed->queryable s: p50=7.51 p95=13.80 p99=16.88 max=20.67 min=1.74
+files over 30 s: 0 (0.00%)
+RESULT: PASS (13/13 checks)

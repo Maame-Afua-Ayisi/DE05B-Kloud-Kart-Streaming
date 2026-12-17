@@ -58,3 +58,12 @@ CREATE OR REPLACE VIEW ingest_latency_recent AS
 SELECT query_name, source_file, batch_id, landed_at, committed_at, latency_s, data_rows, inserted
 FROM file_ingest_log
 WHERE committed_at >= now() - interval '1 hour';
+
+-- purchases that arrived after their day was declared final (D+2 07:00 UTC):
+-- reported as corrections to that day, never silently added to another day
+CREATE OR REPLACE VIEW late_corrections AS
+SELECT event_date, event_id, event_time, ingested_at, category, quantity, unit_price_ghs,
+       quantity * unit_price_ghs AS revenue_ghs, source_file
+FROM raw_events
+WHERE event_type = 'purchase'
+  AND ingested_at > (event_date + 2)::timestamp AT TIME ZONE 'UTC' + interval '7 hours';

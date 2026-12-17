@@ -1,0 +1,3 @@
+job ready 2026-12-17T11:39:50Z
+generator start 2026-12-17T11:39:51Z: python event_generator.py --cohort cohort_1 --out landing --minutes 20
+generator end 2026-12-17T11:59:52Z

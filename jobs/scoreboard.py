@@ -19,6 +19,24 @@ SPECS = {
     "v1": {"table": "scoreboard_minute", "window": "1 minute", "dims": []},
 }
 
+# Drill 2: a new definition can be given on the command line without editing
+# this file:  "<table>:<window>:<dim>+<dim>"  e.g. "scoreboard_5min:5 minutes:"
+# or "scoreboard_minute_city:1 minute:city".
+def get(spec: str) -> dict:
+    if spec in SPECS:
+        return SPECS[spec]
+    try:
+        table, window, dims = spec.split(":")
+    except ValueError:
+        raise SystemExit(f"unknown scoreboard {spec!r}: use a name from {sorted(SPECS)} or table:window:dim+dim")
+    dims = [d for d in dims.split("+") if d]
+    bad = [d for d in dims if d not in DIM_EXPR]
+    n, unit = window.split()
+    if bad or not table.isidentifier() or not n.isdigit() or unit.rstrip("s") not in ("minute", "hour"):
+        raise SystemExit(f"bad scoreboard spec {spec!r} (dims allowed: {sorted(DIM_EXPR)})")
+    return {"table": table, "window": f"{int(n)} {unit}", "dims": dims}
+
+
 # extra grouping columns a later version may use: name -> expression on raw_events
 DIM_EXPR = {
     "city": "coalesce(city, '(none)')",

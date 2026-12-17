@@ -1,0 +1,181 @@
+# Runbook: Kloud Kart live shopper pipeline
+
+For the on-call data engineer. You don't need to have seen the code. Every command runs from the repo root on the host, in **Git Bash** (Windows) or any bash shell. Nothing here asks you to type or print a password: the scripts use `.env`, which you never open in front of anyone.
+
+## 1. What is running
+
+```
+storefront ──CSV files every ~3 s──▶ landing/            (host folder, mounted in the spark container)
+                                        │
+             spark container: stream_job.py (Spark Structured Streaming, query "stream_v1")
+               every 5 s: list new files → parse → ONE PostgreSQL transaction per batch
+               processed files are moved to landing/_archive/
+               progress kept in checkpoints/stream_v1/  (offsets/ = batches planned, commits/ = batches finished)
+                                        │
+             db container (PostgreSQL): raw_events, quarantine, scoreboard_minute,
+                                         batch_ledger, file_ingest_log, views (scoreboard_today …)
+                                        │
+             kloudkart_freshness container: freshness_monitor.py, every 15 s → email to Mailpit (http://localhost:8025)
+```
+
+| Thing | Where |
+|---|---|
+| Job log | `checkpoints/logs/stream_v1.log`: one JSON line per batch (`batch_committed`) and per trigger (`progress`) |
+| Monitor log | `docker logs kloudkart_freshness` |
+| Alert inbox | http://localhost:8025 |
+| Spark UI (only while the job runs) | http://localhost:4042 (host port 4042, not 4040: see `docs/machine.md`) |
+| Scoreboard for the analyst | `SELECT * FROM scoreboard_today_totals;` / `scoreboard_today` / `conversion_last_15min` / `daily_purchases` |
+
+## 2. Start, stop, status
+
+**Start everything from cold** (after a reboot, for example):
+
+```bash
+docker compose up -d --build          # db + spark containers
+bash scripts/apply_sql.sh             # safe to repeat: creates anything missing
+bash scripts/start_job.sh v1          # the streaming job, detached
+bash scripts/start_monitor.sh         # Mailpit + freshness monitor
+bash scripts/status.sh                # check it (section 3)
+```
+
+- **Stop the job gracefully:** `bash scripts/stop_job.sh`. The batch in progress either commits or rolls back; both are safe.
+- **Stop the monitor:** `docker rm -f kloudkart_freshness`.
+- **Restart the job:** `bash scripts/stop_job.sh && bash scripts/start_job.sh v1`. It resumes from its checkpoint; nothing is re-counted.
+
+> ⚠️ `start_job.sh` refuses to start a second copy of the same version. Don't work around that.
+
+## 3. Healthy, stuck or dead?
+
+Run `bash scripts/status.sh` and compare:
+
+| Check | Healthy | Stuck | Dead |
+|---|---|---|---|
+| job process | listed | listed | `NOT RUNNING` |
+| ledger `age_s` (time since last committed batch) | < 15 s while files arrive | growing, files pending | growing, files pending |
+| `pending` files / `oldest_pending_age_s` | 0–3 / < 15 s | rising / > 30 s | rising / > 30 s |
+| checkpoint newest offset vs commit | equal, or offset = commit + 1 for a few seconds | offset = commit + 1 for minutes | offset = commit + 1 (killed mid-batch) or equal |
+| p95 in the last 10 min | < 10 s | > 30 s | no new rows |
+| job log | a `batch_committed` line every ~5 s | last line is old; `progress` lines with a huge `latestOffset` or `addBatch` | last line `query_terminated` with an error, or nothing new |
+
+**A quiet feed is not a fault.** If no files arrive, nothing is pending and the job sits idle. The monitor sends a separate *FEED QUIET* notice after 10 minutes. Ask the web team whether the storefront export is running; the pipeline is fine.
+
+## 4. Freshness alert fired: first response
+
+The email subject is `[Kloud Kart] FIRING: shopper numbers stale (N s > 30 s)`.
+
+**Owner:** the on-call data engineer. **Goal:** numbers fresh again within 10 minutes. Nothing is ever lost by being late, so don't rush into anything destructive.
+
+1. **Acknowledge.** Reply in the team channel: "looking at freshness alert". Note the time.
+2. **`bash scripts/status.sh`.** Read the table in section 3.
+3. **Job `NOT RUNNING` (dead):**
+   - `tail -5 checkpoints/logs/stream_v1.log`. Note the last error line for the post-mortem.
+   - `bash scripts/start_job.sh v1`.
+   - Within about 1 minute the backlog drains: watch `pending` fall to 0 in `status.sh`.
+   - Then `docker compose exec spark python3 /opt/kloudkart/jobs/reconcile.py --wait-idle 120`, which must end `RESULT: PASS`.
+4. **Job running but stuck** (no `batch_committed` for more than 1 minute while files are pending):
+   - **Database reachable?** `docker compose ps`: db must be `healthy`. If not: `docker compose up -d db`. The job retries 5 times, then stops. Go to step 3.
+   - **CPU or memory pinned?** `docker stats --no-stream`. If spark sits at 200% CPU and the ledger shows huge batches, it's a backlog: it drains by itself. Watch for 5 minutes.
+   - **Still stuck after 5 minutes:** `bash scripts/stop_job.sh` (graceful), then `bash scripts/start_job.sh v1`. If graceful stop fails after 30 s: `bash scripts/stop_job.sh --kill`. That is safe: see section 5.
+5. **Job running, batches committing, but latency high** (flash sale, laptop busy):
+   - Check `docker stats`. Something else on the host may be eating CPU.
+   - The alert reminds you every 15 minutes while it lasts and sends `RESOLVED` when 2 checks in a row are under 30 s.
+   - If it lasts more than 30 minutes, record it as a capacity finding (ADR-004 has the measured limits).
+6. **Monitor says the database is unreachable** (detail line in the email): fix the db container first.
+7. **When `RESOLVED` arrives:** run reconcile (it must PASS) and note the duration in the incident log.
+
+## 5. Drill 1: the job died mid-batch
+
+What happened, in one paragraph: Spark writes `offsets/N` *before* running batch N and `commits/N` *after* it. The job writes each batch to PostgreSQL in **one transaction** that also records `(stream_v1, N)` in `batch_ledger`. If the job dies:
+- **Before the PostgreSQL commit.** PostgreSQL rolls the transaction back, so nothing of batch N exists. On restart, Spark sees `offsets/N` without `commits/N` and re-runs batch N with the same files, which commits it once.
+- **After the PostgreSQL commit but before `commits/N`.** On restart Spark re-runs N, finds `(stream_v1, N)` in the ledger, and skips it (`batch_skipped_already_committed` in the log).
+
+Either way: nothing lost, nothing counted twice.
+
+**Recovery:**
+1. `bash scripts/status.sh`. Confirm `NOT RUNNING`. Note the newest offset vs commit (for example offset 812, commit 811 = batch 812 was in flight).
+2. **Don't touch the checkpoint folder.** Don't delete or edit anything in `checkpoints/stream_v1/`.
+3. `bash scripts/start_job.sh v1`.
+4. Wait for `query_started`, then for the first `batch_committed` or `batch_skipped_already_committed` with the in-flight batch id: `grep '"batch_id": 812' checkpoints/logs/stream_v1.log`.
+5. Prove it: `docker compose exec spark python3 /opt/kloudkart/jobs/reconcile.py --wait-idle 120`. It must print `RESULT: PASS (13/13 checks)`. Save the output: `... > docs/evidence/drill1_live_reconcile.txt`.
+6. Record kill time, detection time (the alert email time) and recovery time for `postmortem.md`.
+
+To rehearse: `bash scripts/drill1_rehearse.sh db` (kill during the PostgreSQL write) or `bash scripts/drill1_rehearse.sh spark` (kill between offset and commit). Each writes a timeline to `docs/evidence/drill1_*`.
+
+## 6. Drill 2: ship a scoreboard change the checkpoint can't absorb
+
+Examples: 1-minute → 5-minute windows; group by city or device as well; a different window size.
+
+**Why this design makes it safe.**
+- The scoreboard is **not** kept in Spark's checkpoint. Every scoreboard row is recomputed from `raw_events` (ADR-002).
+- So the new scoreboard is a **new table**, built from history with one SQL statement and then kept up to date by a new job version with a **new checkpoint**.
+- The old checkpoint is archived, never edited.
+
+**Ship it** (one command; read what it does first):
+
+```bash
+# the change, as table:window:dims   (dims: city, device, or city+device; empty = category only)
+bash scripts/drill2_ship.sh v1 v2 "scoreboard_5min:5 minutes:"
+bash scripts/drill2_ship.sh v1 v2 "scoreboard_minute_city:1 minute:city"
+```
+
+It does, with a timestamp per step in `docs/evidence/drill2_v2_<time>/steps.log`:
+1. **Stops v1 gracefully** and records the **cut-over point**: v1's last committed batch id, the database time, and the list of files still in `landing/`.
+2. **Archives** `checkpoints/stream_v1` to `checkpoints/archive/stream_v1_<time>` (moved, not deleted).
+3. **Creates** the new table and writes its SQL to `sql/NNN_<table>.sql`.
+4. **Backfills** the new table from `raw_events`, all history. v1 is stopped, so nothing writes during the backfill.
+5. **Starts v2** (`stream_v2`) on the new checkpoint `checkpoints/stream_v2`. It maintains **both** scoreboards (old and new) for comparison.
+6. **Reconciles** both versions: every window of both scoreboards against a recount from the files, plus "rolled up to category × day, old == new".
+
+**The cut-over, precisely:**
+- Files v1 committed were moved to `landing/_archive/` and are never seen by v2.
+- Files still in `landing/` at cut-over (listed in `landing_files_at_cutover.txt`) are read by v2.
+- Any of those that v1 had already committed insert **0 rows** (primary key), so the overlap can't double-count.
+- Nothing is skipped: every file is either in v1's ingest log or v2's. `reconcile.py --query stream_v1,stream_v2` checks exactly that ("pending files" and "per-file rows").
+
+**If the change is a sliding window** (for example the last 5 minutes, updated every minute): don't ship a new table. It's a view over `scoreboard_minute` (sum of the last 5 one-minute rows). Write the view and run reconcile.
+
+**Roll back:**
+1. `bash scripts/stop_job.sh`
+2. `mv checkpoints/archive/stream_v1_<time> checkpoints/stream_v1`
+3. `bash scripts/start_job.sh v1`
+
+v1 resumes where it stopped. Files processed only by v2 are already in `raw_events`, and v1 doesn't re-list archived files, so the v1 scoreboard needs `docker compose exec spark python3 /opt/kloudkart/jobs/reconcile.py --repair` to pick up their windows.
+
+## 7. Checkpoints: when is it safe to delete one?
+
+| Situation | Delete? | Why |
+|---|---|---|
+| Job running | **Never** | Spark is writing it. |
+| Job crashed or was killed (Drill 1) | **Never** | It holds the in-flight batch id. Restart from it. |
+| A new version is shipped (Drill 2) | **Archive, don't delete** | Keep `checkpoints/archive/stream_v1_<time>` until the new version has run a full day and `reconcile.py` PASSes. It's your rollback. |
+| New version proven (reconcile PASS after ≥ 1 day) | **Yes**, the archived one only | Nothing reads it any more. |
+| Checkpoint corrupted (job won't start, error mentions `offsets` / `commits` / metadata) | **Move it aside**, then start fresh | A fresh checkpoint re-lists everything still in `landing/` (archived files aren't re-read). The primary key makes re-reads harmless. Then run `reconcile.py --repair`. |
+| Test environment reset | Yes | `scripts/reset_test_env.sh --yes` (deletes everything; never on production). |
+
+Losing a checkpoint can never double-count, because duplicates are stopped by the database, not by Spark. The risk is the opposite: files already archived aren't re-read by a fresh checkpoint, so `reconcile.py` must PASS (or be `--repair`ed) afterwards.
+
+## 8. Reconciliation: proof the numbers are right
+
+```bash
+docker compose exec spark python3 /opt/kloudkart/jobs/reconcile.py --wait-idle 120
+```
+
+It re-reads every landed file (landing + archive) with the shared rules and compares, field by field and window by window, with PostgreSQL. Each line is `PASS` or `FAIL`, and the last line is `RESULT: PASS (n/n checks)`.
+
+| FAIL on | Meaning | Do |
+|---|---|---|
+| pending files older than grace | the job isn't keeping up, or is dead | section 4 |
+| per-file data rows differ | a file was read while half-written | `reconcile.py --repair` |
+| raw_events missing | rows lost (half-written file, restored checkpoint) | `reconcile.py --repair` |
+| raw_events unexpected / field differs | something wrote outside the pipeline | stop, investigate, don't repair |
+| scoreboard window differs | the scoreboard was changed outside the pipeline | `reconcile.py --repair` (rebuilds from raw) |
+| ledger ≠ rows written by the job | rows deleted or changed out of band | stop, investigate |
+
+`--repair` only inserts what the files prove is missing and rebuilds scoreboard rows from raw events. It never deletes.
+
+## 9. Traps
+
+- **Restarting the event generator into a live pipeline** with the same cohort re-sends old event ids (simulator behaviour, data_findings F-14). The new rows are dropped as duplicates and the scoreboard looks frozen. For tests, reset first: `scripts/reset_test_env.sh --yes`.
+- **Re-upload test (`--replay`)**: processed files live in `landing/_archive/opt/kloudkart/landing/`, so replay from there: `python event_generator.py --replay landing/_archive/opt/kloudkart/landing --out landing`.
+- **Git Bash on Windows** rewrites arguments that start with `/` into Windows paths. The scripts set `MSYS_NO_PATHCONV=1`. Do the same for hand-typed `docker compose exec … /opt/...` commands: `export MSYS_NO_PATHCONV=1`.
+- **Port 4040** belongs to another lab's container on this machine; this Spark UI is on **4042**.

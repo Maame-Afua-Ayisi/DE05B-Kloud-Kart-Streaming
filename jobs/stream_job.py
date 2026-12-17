@@ -37,7 +37,7 @@ os.environ["TZ"] = "UTC"
 time.tzset()
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
-import psycopg  # noqa: E402
+import psycopg  # noqa: E402  (OperationalError in the retry loop)
 from pyspark.sql import SparkSession, functions as F  # noqa: E402
 
 import parsing as P  # noqa: E402
@@ -46,115 +46,7 @@ import scoreboard as SB  # noqa: E402
 UTC = dt.timezone.utc
 
 
-def log(event: str, **kw):
-    kw = {"ts": dt.datetime.now(UTC).isoformat(timespec="milliseconds"), "event": event, **kw}
-    print(json.dumps(kw, default=str), flush=True)
-
-
-# ------------------------------------------------------------------ database
-class Db:
-    """One long-lived connection. PG* environment variables only."""
-
-    def __init__(self):
-        self.conn = None
-
-    def get(self):
-        if self.conn is None or self.conn.closed:
-            self.conn = psycopg.connect(application_name="kloudkart_stream")
-            self.conn.execute("SET TIME ZONE 'UTC'")
-            self.conn.commit()
-        return self.conn
-
-    def reset(self):
-        try:
-            if self.conn is not None:
-                self.conn.close()
-        finally:
-            self.conn = None
-
-
-DB = Db()
-
-VALID_COLS = ["event_id", "event_time", "session_id", "customer_id", "product_id",
-              "product_known", "category", "event_type", "quantity", "unit_price_ghs",
-              "price_raw", "currency_raw", "device", "city", "ab_variant",
-              "source_file", "source_line", "landed_at"]
-
-
-def _ts(v):
-    """Spark gives naive datetimes in the session zone (UTC): make them aware."""
-    return v.replace(tzinfo=UTC) if isinstance(v, dt.datetime) and v.tzinfo is None else v
-
-
-def write_batch(conn, cfg, batch_id, files, valid, quarantined, started_at):
-    """Everything for one micro-batch, in one transaction. Returns a summary,
-    or None when the ledger says this batch was already committed."""
-    qn = cfg.query_name
-    with conn.transaction():
-        cur = conn.cursor()
-        # one writer per query, even if a zombie job is still alive
-        cur.execute("SELECT pg_advisory_xact_lock(hashtext(%s))", (qn,))
-        cur.execute("SELECT 1 FROM batch_ledger WHERE query_name=%s AND batch_id=%s", (qn, batch_id))
-        if cur.fetchone():
-            return None
-
-        cur.execute(f"CREATE TEMP TABLE stage_valid (LIKE raw_events INCLUDING DEFAULTS) ON COMMIT DROP")
-        cur.execute("ALTER TABLE stage_valid DROP COLUMN event_date, DROP COLUMN ingested_at")
-        with cur.copy(f"COPY stage_valid ({', '.join(VALID_COLS)}, query_name, batch_id) FROM STDIN") as cp:
-            for r in valid:
-                cp.write_row([_ts(r[c]) for c in VALID_COLS] + [qn, batch_id])
-
-        # first arrival wins, deterministically: earliest landed, file, line
-        cur.execute("CREATE TEMP TABLE ins (source_file text, category text, event_time timestamptz, "
-                    "city text, device text) ON COMMIT DROP")
-        cur.execute(f"""
-            WITH i AS (
-                INSERT INTO raw_events ({', '.join(VALID_COLS)}, query_name, batch_id)
-                SELECT DISTINCT ON (event_id) {', '.join(VALID_COLS)}, query_name, batch_id
-                FROM stage_valid
-                ORDER BY event_id, landed_at, source_file, source_line
-                ON CONFLICT (event_id) DO NOTHING
-                RETURNING source_file, category, event_time, city, device)
-            INSERT INTO ins SELECT * FROM i""")
-
-        cur.execute("""CREATE TEMP TABLE stage_q (source_file text, source_line int, reason text,
-                       raw_line text, event_id_raw text, landed_at timestamptz) ON COMMIT DROP""")
-        with cur.copy("COPY stage_q FROM STDIN") as cp:
-            for r in quarantined:
-                cp.write_row([r["source_file"], r["source_line"], r["reason"], r["line"],
-                              r["event_id"], _ts(r["landed_at"])])
-        cur.execute("""INSERT INTO quarantine (source_file, source_line, reason, raw_line,
-                              event_id_raw, landed_at, query_name, batch_id)
-                       SELECT source_file, source_line, reason, raw_line, event_id_raw,
-                              landed_at, %s, %s FROM stage_q
-                       ON CONFLICT (source_file, source_line) DO NOTHING""", (qn, batch_id))
-
-        # scoreboard: recompute every touched window from raw_events
-        windows = SB.refresh(cur, cfg.scoreboard, "ins")
-
-        cur.execute("SELECT source_file, count(*) FROM ins GROUP BY 1")
-        inserted_by_file = dict(cur.fetchall())
-        n_ins = sum(inserted_by_file.values())
-
-        # per-file latency + row accounting; committed_at stamped last
-        cur.execute("SELECT clock_timestamp()")
-        now_db = cur.fetchone()[0]          # placeholder; re-stamped just below
-        with cur.copy("""COPY file_ingest_log (query_name, source_file, batch_id, landed_at,
-                         committed_at, physical_lines, header_lines, data_rows, inserted,
-                         duplicates, quarantined) FROM STDIN""") as cp:
-            for f in files:
-                ins_n = inserted_by_file.get(f["source_file"], 0)
-                cp.write_row([qn, f["source_file"], batch_id, _ts(f["landed_at"]), now_db,
-                              f["physical"], f["header"], f["data"], ins_n,
-                              f["valid"] - ins_n, f["quarantined"]])
-        cur.execute("""UPDATE file_ingest_log SET committed_at = clock_timestamp()
-                       WHERE query_name=%s AND batch_id=%s""", (qn, batch_id))
-        cur.execute("""INSERT INTO batch_ledger (query_name, batch_id, files, data_rows, inserted,
-                              duplicates, quarantined, windows_touched, started_at, committed_at)
-                       VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s, clock_timestamp())""",
-                    (qn, batch_id, len(files), len(valid) + len(quarantined), n_ins,
-                     len(valid) - n_ins, len(quarantined), windows, started_at))
-    return {"inserted": n_ins, "duplicates": len(valid) - n_ins, "windows": windows}
+from pg_writer import DB, VALID_COLS, _ts, log, write_batch  # noqa: E402
 
 
 # ------------------------------------------------------------------ the batch
@@ -264,12 +156,15 @@ def main():
     ap.add_argument("--checkpoint-root", default=os.environ.get("CHECKPOINT_DIR", "/opt/kloudkart/checkpoints"))
     ap.add_argument("--trigger-seconds", type=float, default=5.0)
     ap.add_argument("--max-files-per-trigger", type=int, default=50)
-    ap.add_argument("--archive-dir", default="", help="if set: cleanSource=archive into this folder")
-    ap.add_argument("--scoreboard", default="v1", choices=sorted(SB.SPECS))
+    ap.add_argument("--archive-dir", default=os.environ.get("ARCHIVE_DIR", "/opt/kloudkart/landing/_archive"),
+                    help="cleanSource=archive into this folder ('' = keep files in landing). "
+                         "Spark skips '_' folders when listing landing.")
+    ap.add_argument("--scoreboards", default="v1",
+                    help="comma list of scoreboard specs this job maintains (e.g. v1,v2 during a Drill 2 parallel run)")
     ap.add_argument("--shuffle-partitions", type=int, default=2)
     cfg = ap.parse_args()
     cfg.query_name = f"stream_{cfg.version}"
-    cfg.scoreboard = SB.SPECS[cfg.scoreboard]
+    cfg.scoreboard_specs = [SB.get(n) for n in cfg.scoreboards.split(",")]
     checkpoint = os.path.join(cfg.checkpoint_root, f"stream_{cfg.version}")
 
     spark = (SparkSession.builder
@@ -283,7 +178,8 @@ def main():
 
     # schema SQL is applied by scripts/apply_sql.sh; refuse to start without it
     conn = DB.get()
-    missing = [t for t in ("raw_events", "quarantine", "batch_ledger", "file_ingest_log", cfg.scoreboard["table"])
+    missing = [t for t in ["raw_events", "quarantine", "batch_ledger", "file_ingest_log"]
+               + [sp["table"] for sp in cfg.scoreboard_specs]
                if conn.execute("SELECT to_regclass(%s)", (t,)).fetchone()[0] is None]
     conn.commit()
     if missing:
@@ -300,6 +196,22 @@ def main():
                    F.col("_metadata.file_path").alias("path"),
                    F.col("_metadata.file_modification_time").alias("landed_at")))
 
+    from pyspark.sql.streaming import StreamingQueryListener
+
+    class Progress(StreamingQueryListener):
+        """One JSON line per trigger: where the time went (listing = latestOffset)."""
+        def onQueryStarted(self, e): pass
+        def onQueryIdle(self, e): pass
+        def onQueryTerminated(self, e):
+            log("query_terminated", error=str(e.exception)[:500] if e.exception else None)
+        def onQueryProgress(self, e):
+            p = e.progress
+            if p.numInputRows or p.batchId % 12 == 0:      # every data batch, plus ~1/min when idle
+                log("progress", batch_id=p.batchId, input_files_rows=p.numInputRows,
+                    duration_ms=dict(p.durationMs))
+
+    spark.streams.addListener(Progress())
+
     q = (raw.writeStream
          .queryName(cfg.query_name)
          .foreachBatch(make_batch_fn(spark, cfg))
@@ -308,7 +220,7 @@ def main():
          .start())
     log("query_started", query=cfg.query_name, checkpoint=checkpoint, landing=cfg.landing,
         trigger_s=cfg.trigger_seconds, max_files_per_trigger=cfg.max_files_per_trigger,
-        scoreboard=cfg.scoreboard["table"], archive_dir=cfg.archive_dir or None)
+        scoreboards=[sp["table"] for sp in cfg.scoreboard_specs], archive_dir=cfg.archive_dir or None)
     q.awaitTermination()
 
 

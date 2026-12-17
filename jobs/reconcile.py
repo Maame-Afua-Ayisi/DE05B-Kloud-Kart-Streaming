@@ -54,6 +54,9 @@ def read_feed(folders, committed: set[str] | None):
     for d in folders:
         if d and Path(d).is_dir():
             files += [p for p in Path(d).glob("events_*.csv")]
+            arch = Path(d) / "_archive"            # Spark cleanSource=archive keeps the full path below it
+            if arch.is_dir():
+                files += [p for p in arch.rglob("events_*.csv")]
     files.sort(key=lambda p: (p.stat().st_mtime, p.name))
     per_file, valid, quarantine, seen = {}, {}, {}, set()
     for p in files:
@@ -125,8 +128,10 @@ def run_checks(conn, args, specs) -> tuple[Report, dict]:
     with conn.transaction():
         conn.execute("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ")   # one consistent snapshot
         cur = conn.cursor()
-        cur.execute("SELECT source_file, data_rows, inserted, duplicates, quarantined, physical_lines, header_lines "
-                    "FROM file_ingest_log WHERE query_name = %s", (args.query,))
+        # a file committed by more than one query version (Drill 2 overlap) keeps its first record
+        cur.execute("SELECT DISTINCT ON (source_file) source_file, data_rows, inserted, duplicates, quarantined, "
+                    "physical_lines, header_lines FROM file_ingest_log WHERE query_name = ANY(%s) "
+                    "ORDER BY source_file, committed_at", (args.queries,))
         logged = {r[0]: r[1:] for r in cur.fetchall()}
         cur.execute("SELECT event_id, event_time, event_type, category, quantity, unit_price_ghs FROM raw_events")
         db_raw = {r[0]: r[1:] for r in cur.fetchall()}
@@ -139,10 +144,10 @@ def run_checks(conn, args, specs) -> tuple[Report, dict]:
                         f"FROM {spec['table']}")
             n = 2 + len(spec["dims"])
             db_sb[spec["table"]] = {tuple(r[:n]): tuple(r[n:]) for r in cur.fetchall()}
-        cur.execute("SELECT coalesce(sum(inserted),0), count(*) FROM batch_ledger WHERE query_name=%s", (args.query,))
+        cur.execute("SELECT coalesce(sum(inserted),0), count(*) FROM batch_ledger WHERE query_name = ANY(%s)", (args.queries,))
         ledger_inserted, ledger_batches = cur.fetchone()
         cur.execute("SELECT count(*) FILTER (WHERE batch_id >= 0), count(*) FILTER (WHERE batch_id < 0) "
-                    "FROM raw_events WHERE query_name = %s", (args.query,))
+                    "FROM raw_events WHERE query_name = ANY(%s)", (args.queries,))
         raw_by_job, raw_by_repair = cur.fetchone()
         cur.execute("SELECT now()")
         db_now = cur.fetchone()[0]
@@ -210,6 +215,21 @@ def run_checks(conn, args, specs) -> tuple[Report, dict]:
         raw_tot = [sum(1 for d in db_raw.values() if d[1] == t) for t in ("view", "add_to_cart", "purchase")]
         rep.check(f"{spec['table']}: totals == raw_events totals in the database", tot_g[:3] == raw_tot,
                   f"scoreboard {tot_g[:3]} raw {raw_tot}")
+
+    # old vs new scoreboard (Drill 2): rolled up to (category, UTC day) they must agree
+    if len(specs) > 1:
+        def rollup(table):
+            out = C.defaultdict(lambda: [0, 0, 0, 0, Decimal("0.00")])
+            for k, v in db_sb[table].items():
+                key = (k[0], k[1].date())
+                for i in range(5):
+                    out[key][i] += v[i]
+            return {k: tuple(v) for k, v in out.items()}
+        base = rollup(specs[0]["table"])
+        for spec in specs[1:]:
+            other = rollup(spec["table"])
+            rep.check(f"rolled up to category x day: {specs[0]['table']} == {spec['table']}", base == other,
+                      f"{sum(1 for k in set(base) | set(other) if base.get(k) != other.get(k))} (category, day) rows differ")
 
     # ledger --------------------------------------------------------------------
     rep.check("batch_ledger: rows the job wrote == sum(inserted) in its ledger (no out-of-band change)",
@@ -293,7 +313,8 @@ def main():
     ap.add_argument("--wait-idle", type=float, default=0,
                     help="first wait until no file is pending (up to N seconds)")
     args = ap.parse_args()
-    specs = [SB.SPECS[s] for s in args.scoreboards.split(",")]
+    specs = [SB.get(s) for s in args.scoreboards.split(",")]
+    args.queries = args.query.split(",")
 
     import psycopg
     conn = psycopg.connect(application_name="kloudkart_reconcile")
@@ -304,15 +325,18 @@ def main():
     if args.wait_idle:
         end = time.time() + args.wait_idle
         while time.time() < end:
-            n = len([p for p in Path(args.landing).glob("events_*.csv")])
-            c = conn.execute("SELECT count(*) FROM file_ingest_log WHERE query_name=%s", (args.query,)).fetchone()[0]
+            names = [p.name for p in Path(args.landing).glob("events_*.csv")]   # landing only: archived = done
+            c = conn.execute("SELECT count(DISTINCT source_file) FROM file_ingest_log "
+                             "WHERE query_name = ANY(%s) AND source_file = ANY(%s)",
+                             (args.queries, names)).fetchone()[0]
             conn.commit()
-            if c >= n:
+            if c >= len(names):
                 break
             time.sleep(2)
 
     rep, ctx = run_checks(conn, args, specs)
     if args.repair and not rep.ok:
+        args.query = args.queries[-1]          # repairs are attributed to the newest version
         repair(conn, args, specs, ctx)
         print("# re-check after repair")
         rep, ctx = run_checks(conn, args, specs)
