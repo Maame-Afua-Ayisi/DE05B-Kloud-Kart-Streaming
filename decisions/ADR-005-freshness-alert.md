@@ -7,7 +7,10 @@
 ## Context
 
 Nana wants to hear from the system, not from a shopper, when the numbers stop being fresh. The bar is **30 seconds from a file landing to its rows being queryable**. Things that matter:
-- **Measured normal behaviour.** In a 20-minute normal run, landed-to-queryable was p50 7.5 s, p95 13.8 s, max 20.7 s, and 0 files over 30 s (latency_report.md). The healthy gap to the bar is about 10–20 s.
+- **Measured normal behaviour** (latency_report.md):
+  - normal feed: p50 6.3 s, p95 10.9 s, worst 23.2 s
+  - flash sale: p50 4.4 s, p95 7.6 s, worst 12.4 s
+  - 0 files over 30 s in either.
 - **The commonest failure stops the alerter too.** If the job dies, an alert inside the job dies with it.
 - **A quiet feed is not stale.** If the storefront stops sending files there is nothing to be fresh about; a "stale" alert would send the on-call person to the wrong place.
 - **No spamming.** "An alert that fires every minute of a flash sale is as useless as none."
@@ -23,7 +26,7 @@ A separate process, `jobs/freshness_monitor.py`, runs in its **own container** (
 
 | Setting | Value | Why |
 |---|---|---|
-| Threshold | **30 s** | It's Nana's bar, and it sits above the measured normal p95 (13.8 s) and max (20.7 s). |
+| Threshold | **30 s** | It's Nana's bar, and it sits above the measured p95 (10.9 s normal, 7.6 s flash sale) and the worst file (23.2 s). |
 | Interval | **15 s** | Half the threshold: a breach is seen at most 15 s after it starts. The check is one folder listing and two indexed queries. |
 | Fire after | **2 consecutive breaches** | A single slow batch doesn't page anyone. Worst-case detection: first breach at 30 s + up to 15 s to the next check + 15 s = **about 60 s after a file lands**, while it's still unloaded. |
 | Reminder | **At most every 15 min** while still firing | One email per incident plus a reminder, never one a minute. |
@@ -66,13 +69,13 @@ A separate process, `jobs/freshness_monitor.py`, runs in its **own container** (
   - The alert works with the job dead, stuck or slow.
   - At most one email per incident, plus 15-minute reminders and one RESOLVED.
   - A quiet feed is reported as what it is.
-  - **Demonstrated:** see *What this survives*.
+  - **Demonstrated on a real run:** fired 45 s after the job stopped, resolved 72 s after restart, one email each (*What this survives*).
 - **What this costs:**
   - **One more small container to keep running.** If the monitor itself dies, nothing alerts. Mitigation: `status.sh` lists it, and the runbook start sequence includes it.
   - **The folder listing grows with unprocessed files only,** because processed files are archived out of `landing/`.
 - **What it costs the client if I am wrong:**
   - If 2 × 15 s hysteresis is too slow for a promotion, Nana hears about staleness about 1 minute after it starts rather than 30 s.
-  - If the threshold were set below normal peaks, people would learn to ignore the emails. The measured normal max (20.7 s) leaves 9 s of headroom; the flash-sale run is in latency_report.md.
+  - If the threshold were set below normal peaks, people would learn to ignore the emails. Measured worst files: normal 23.2 s, flash sale 12.4 s (latency_report.md). That leaves 7 s of headroom on the worst normal file, and 2 consecutive breaches are needed to fire.
 - **What would make me revisit this:**
   - Flash-sale p95 approaching 30 s, at which point the threshold would fire on healthy behaviour.
   - A real paging channel replacing Mailpit.
@@ -80,9 +83,11 @@ A separate process, `jobs/freshness_monitor.py`, runs in its **own container** (
 
 ## What this survives
 
-| Scenario | Expected behaviour | Evidence |
+| Scenario | What happened | Evidence |
 |---|---|---|
-| 20-minute normal run | 0 breaches, 0 emails | monitor log during `latency_normal20`, 2026-12-17 11:43–12:01 UTC |
-| Job stopped while files keep landing | FIRING after about 45–60 s, RESOLVED after restart + catch-up | demonstration in `docs/evidence/freshness_demo/` |
-| Feed stops (no files) | no FIRING; one FEED QUIET after 10 min | demonstration in `docs/evidence/freshness_demo/` |
-| Database down | FIRING with "database unreachable" in the detail | not demonstrated (by design) |
+| 20-minute normal runs (11:39–11:59 and 12:04–12:24 UTC) | 0 breaches, 0 emails | monitor log; `docs/evidence/latency_normal20*/` |
+| **Job stopped while files kept landing** (deliberate demo, 13:30:17 UTC) | **FIRING** email at **13:31:02**, 45 s after the stop, freshness 47.5 s, 16 files waiting. 10 breached checks produced exactly **one** email | [evidence/freshness_demo/](../docs/evidence/freshness_demo/): `timeline.log`, `monitor.log`, `emails.txt`, `mailpit_messages.json` |
+| **Job restarted** per runbook (13:32:20) | **RESOLVED** at **13:33:32** (72 s after the restart: about 10 s JVM start + backlog catch-up + 2 healthy checks). The email reports "stale for 2.5 min, worst lag 160 s". Reconcile afterwards: **13/13 PASS**, nothing lost while the job was down | same |
+| **Feed stopped** (13:35:18) | **No** staleness alert. One **FEED QUIET** at 13:37:17 (demo setting `--quiet-after 120`; the default is 600 s) | same |
+| Unplanned: the job died at start-up on a configuration error while the generator kept writing (12:02 UTC) | FIRING at 12:03:07 (freshness 59 s, 20 files waiting). It "resolved" at 12:04:07 only because the test reset emptied the folder, which is recorded as such, not as a recovery | [evidence/freshness_unplanned_1202/](../docs/evidence/freshness_unplanned_1202/) |
+| Database down | FIRING with "database unreachable" in the detail | by design; not demonstrated |

@@ -1,0 +1,29 @@
+=== 2026-12-17T13:31:02.59Z  To: data-oncall@kloudkart.example  Subject: [Kloud Kart] FIRING: shopper numbers stale (47.5 s > 30 s)
+FIRING after 2 consecutive checks over 30 s.
+
+Shopper numbers are 47.5 s behind (target: under 30 s).
+Files waiting to be loaded: 16 (oldest waiting 47.5 s)
+Last batch committed at: 2026-12-17 13:30:17.134453+00:00
+Detail: 
+
+Who acts: the on-call data engineer.
+First step: runbook.md, section 'Freshness alert fired' -> check the job is running (scripts/status.sh), then the last batch in the ledger and the job log.
+Monitor host: c1e69cf6ee35  time (UTC): 2026-12-17 13:31:02
+
+=== 2026-12-17T13:33:32.703Z  To: data-oncall@kloudkart.example  Subject: [Kloud Kart] RESOLVED: shopper numbers fresh again
+RESOLVED. Stale for 2.5 min (fired 13:31:02 UTC), worst lag 160 s.
+
+Shopper numbers are 6.8 s behind (target: under 30 s).
+Files waiting to be loaded: 1 (oldest waiting 2.1 s)
+Last batch committed at: 2026-12-17 13:33:31.928472+00:00
+Detail: 
+
+Who acts: the on-call data engineer.
+First step: runbook.md, section 'Freshness alert fired' -> check the job is running (scripts/status.sh), then the last batch in the ledger and the job log.
+Monitor host: c1e69cf6ee35  time (UTC): 2026-12-17 13:33:32
+
+=== 2026-12-17T13:37:17.905Z  To: data-oncall@kloudkart.example  Subject: [Kloud Kart] FEED QUIET: no new shopper files
+No new shopper-event file has landed for 2 minutes.
+This is NOT a staleness alert: everything that arrived has been loaded.
+If the shop is open, ask the web team whether the storefront export is running.
+

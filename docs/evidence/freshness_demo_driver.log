@@ -1,0 +1,15 @@
+2026-12-17T13:28:02Z monitor (re)started: threshold 30 s, interval 15 s, fire after 2, clear after 2, remind 15 min, quiet-after 120 s (demo value; production default 600 s)
+2026-12-17T13:28:17Z job started
+2026-12-17T13:28:17Z generator started (7 min)
+2026-12-17T13:30:17Z STOPPING the job (simulated failure) while files keep landing
+sending SIGTERM to 48828
+stopped
+2026-12-17T13:32:20Z RESTARTING the job per runbook: scripts/start_job.sh v1
+started stream_v1; log: checkpoints/logs/stream_v1.log
+2026-12-17T13:35:18Z generator finished; feed now silent
+2026-12-17T13:38:39Z collecting evidence
+email 2026-12-17T13:31:02.59Z  [Kloud Kart] FIRING: shopper numbers stale (47.5 s > 30 s)
+email 2026-12-17T13:33:32.703Z  [Kloud Kart] RESOLVED: shopper numbers fresh again
+email 2026-12-17T13:37:17.905Z  [Kloud Kart] FEED QUIET: no new shopper files
+RESULT: PASS (13/13 checks)
+2026-12-17T13:38:45Z demo end

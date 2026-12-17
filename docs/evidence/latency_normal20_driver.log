@@ -3,3 +3,8 @@ reset done: tables empty, landing empty, checkpoint(s) stream_v1 removed
 started stream_v1; log: checkpoints/logs/stream_v1.log
 job ready 2026-12-17T12:04:01Z
 generator start 2026-12-17T12:04:01Z: python event_generator.py --cohort cohort_1 --out landing --minutes 20
+generator end 2026-12-17T12:24:02Z
+files=399 rows=31538 landed 2026-12-17 12:04:01.828+00 .. 2026-12-17 12:23:58.997+00
+landed->queryable s: p50=6.25 p95=10.94 p99=15.59 max=23.24 min=1.15
+files over 30 s: 0 (0.00%)
+RESULT: PASS (13/13 checks)

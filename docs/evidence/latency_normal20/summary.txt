@@ -1,0 +1,4 @@
+files=399 rows=31538 landed 2026-12-17 12:04:01.828+00 .. 2026-12-17 12:23:58.997+00
+landed->queryable s: p50=6.25 p95=10.94 p99=15.59 max=23.24 min=1.15
+files over 30 s: 0 (0.00%)
+RESULT: PASS (13/13 checks)

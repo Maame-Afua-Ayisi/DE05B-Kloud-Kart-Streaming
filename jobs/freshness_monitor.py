@@ -90,15 +90,16 @@ class Monitor:
         self.known_files = set(files)
         cur = self.db().cursor()
         names = list(files)
-        cur.execute("SELECT source_file FROM file_ingest_log WHERE query_name = %s AND source_file = ANY(%s)",
-                    (self.a.query, names))
+        # committed by ANY job version: after a Drill 2 cut-over (v1 -> v2) a file
+        # committed by v2 is just as queryable
+        cur.execute("SELECT source_file FROM file_ingest_log WHERE source_file = ANY(%s)", (names,))
         committed = {r[0] for r in cur.fetchall()}
         pending = {n: m for n, m in files.items() if n not in committed}
         oldest_pending_age = max(((t - m).total_seconds() for m in pending.values()), default=0.0)
         cur.execute("SELECT coalesce(max(latency_s), 0), count(*) FROM file_ingest_log "
-                    "WHERE query_name = %s AND committed_at > %s", (self.a.query, self.last_check))
+                    "WHERE committed_at > %s", (self.last_check,))
         worst_committed, n_committed = cur.fetchone()
-        cur.execute("SELECT max(committed_at) FROM batch_ledger WHERE query_name = %s", (self.a.query,))
+        cur.execute("SELECT max(committed_at) FROM batch_ledger")
         last_batch = cur.fetchone()[0]
         self.last_check = t
         fresh = max(oldest_pending_age, float(worst_committed))
@@ -195,7 +196,6 @@ class Monitor:
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--query", default=os.environ.get("FRESHNESS_QUERY", "stream_v1"))
     ap.add_argument("--landing", default=os.environ.get("LANDING_DIR", "/opt/kloudkart/landing"))
     ap.add_argument("--interval", type=float, default=15)
     ap.add_argument("--threshold", type=float, default=30)

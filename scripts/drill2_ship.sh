@@ -65,6 +65,10 @@ SPECS_ARG="$SPEC"; [ "$KEEP" = yes ] && SPECS_ARG="v1,$SPEC"
 step "5 starting stream_$NEW on new checkpoint checkpoints/stream_$NEW, scoreboards=$SPECS_ARG"
 bash scripts/start_job.sh "$NEW" --scoreboards "$SPECS_ARG" | tee -a "$EV/steps.log"
 for i in $(seq 1 60); do grep -q query_started "checkpoints/logs/stream_$NEW.log" 2>/dev/null && break; sleep 2; done
+if ! grep -q query_started "checkpoints/logs/stream_$NEW.log" 2>/dev/null; then
+  step "5 FAILED: stream_$NEW did not start. Last log lines:"; tail -5 "checkpoints/logs/stream_$NEW.log" | tee -a "$EV/steps.log"
+  step "   v1 is stopped and its checkpoint archived; fix the cause and re-run step 5 by hand (runbook section 6)"; exit 1
+fi
 step "5 stream_$NEW started"
 
 step "6 waiting for catch-up, then reconciling both versions"

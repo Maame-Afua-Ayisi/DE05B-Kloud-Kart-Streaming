@@ -1,0 +1,1 @@
+INVALID rehearsal: the job was not running (start_job.sh passed an empty argument; fixed about 14:05 UTC). Kept as a record of the failure; do not cite as a drill result.

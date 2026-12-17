@@ -1,0 +1,21 @@
+# 2026-12-17T13:52:56Z query=stream_v1,stream_v2 files on disk=180 committed=137 expected valid events=10680 expected quarantined=65
+FAIL  pending files (landed, not committed) younger than grace  -- 43 pending, 43 older than 60s: ['events_000139_20261217T134607.csv', 'events_000140_20261217T134611.csv', 'events_000141_20261217T134614.csv', 'events_000142_20261217T134617.csv', 'events_000143_20261217T134620.csv']
+PASS  every committed file is still on disk (landing/archive)  -- 0 missing: []
+PASS  per-file data rows: database == file on disk (no partial reads)  -- 0 files differ: 
+PASS  raw_events: no expected event missing  -- 0 missing []
+PASS  raw_events: no unexpected event (nothing counted twice or invented)  -- 0 extra []
+PASS  raw_events: every field matches the feed (time, type, category, qty, price)  -- 0 differ []
+PASS  raw_events count == expected distinct valid events (10680)  -- db=10680
+PASS  quarantine: every malformed line kept, with the same reason  -- 0 missing, 0 wrong reason
+PASS  quarantine: no unexpected rows  -- 0 extra
+      quarantine by reason: {'truncated_row': 27, 'purchase_unpriceable': 3, 'bad_timestamp': 33, 'purchase_bad_quantity': 2}
+PASS  scoreboard_minute: every window equals a recount from the feed (161 windows)  -- 0 windows differ, e.g. []
+PASS  scoreboard_minute: totals views/carts/purchases/units/revenue match  -- expected [8994, 1377, 309, 428, Decimal('726390.25')] got [8994, 1377, 309, 428, Decimal('726390.25')]
+PASS  scoreboard_minute: totals == raw_events totals in the database  -- scoreboard [8994, 1377, 309] raw [8994, 1377, 309]
+PASS  scoreboard_5min: every window equals a recount from the feed (69 windows)  -- 0 windows differ, e.g. []
+PASS  scoreboard_5min: totals views/carts/purchases/units/revenue match  -- expected [8994, 1377, 309, 428, Decimal('726390.25')] got [8994, 1377, 309, 428, Decimal('726390.25')]
+PASS  scoreboard_5min: totals == raw_events totals in the database  -- scoreboard [8994, 1377, 309] raw [8994, 1377, 309]
+PASS  rolled up to category x day: scoreboard_minute == scoreboard_5min  -- 0 (category, day) rows differ
+PASS  batch_ledger: rows the job wrote == sum(inserted) in its ledger (no out-of-band change)  -- ledger 10680 over 63 batches, raw rows written by the job 10680, by reconcile --repair 0
+      expected daily purchases (UTC day): 2026-12-16: 1 / GHS 2458.68, 2026-12-17: 308 / GHS 723931.57
+RESULT: FAIL (16/17 checks)

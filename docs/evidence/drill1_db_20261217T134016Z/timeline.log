@@ -1,0 +1,12 @@
+2026-12-17T13:40:16.543Z rehearsal start, mode=db query=stream_v1
+2026-12-17T13:41:09.793Z KILL -9 sent to spark-submit pid(s) 53758 
+2026-12-17T13:41:14.567Z state after kill: checkpoint offsets/ newest=21 commits/ newest=21 ; ledger newest batch=21 ; stream DB sessions still open=0
+2026-12-17T13:41:14.684Z no batch in flight at the instant of the kill (offset == commit == 21)
+raw_events rows at kill: 2948
+2026-12-17T13:41:20.694Z RESTART per runbook: scripts/start_job.sh v1
+started stream_v1; log: checkpoints/logs/stream_v1.log
+2026-12-17T13:41:38.973Z job restarted
+{"ts": "2026-12-17T13:41:07.792+00:00", "event": "batch_committed", "batch_id": 21, "files": 2, "data_rows": 141, "quarantined": 0, "inserted": 141, "duplicates": 0, "windows": 14, "max_landed_to_commit_s": 6.67, "took_s": 1.9}
+2026-12-17T13:42:04.692Z reconcile
+RESULT: PASS (13/13 checks)
+2026-12-17T13:43:38.740Z rehearsal end

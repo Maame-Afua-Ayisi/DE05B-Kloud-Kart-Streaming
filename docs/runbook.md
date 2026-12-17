@@ -126,6 +126,16 @@ It does, with a timestamp per step in `docs/evidence/drill2_v2_<time>/steps.log`
 5. **Starts v2** (`stream_v2`) on the new checkpoint `checkpoints/stream_v2`. It maintains **both** scoreboards (old and new) for comparison.
 6. **Reconciles** both versions: every window of both scoreboards against a recount from the files, plus "rolled up to category × day, old == new".
 
+**If step 5 fails** (the script prints `5 FAILED: stream_v2 did not start`):
+- Nothing is lost. v1 is stopped, its checkpoint is archived, and the new table is backfilled. Files simply wait in `landing/`, and the freshness alert will fire within about a minute.
+- Read the last lines it printed (usually a typo in the spec, or a missing table) and fix it.
+- Re-run only step 5 by hand: `bash scripts/start_job.sh v2 --scoreboards "v1,<your spec>"`.
+- Then reconcile: `docker compose exec spark python3 /opt/kloudkart/jobs/reconcile.py --query stream_v1,stream_v2 --scoreboards "v1,<your spec>" --wait-idle 120`.
+
+This happened in rehearsal on 2026-12-17: a spec containing a space was split by the start script (since fixed). v2 started 7 minutes late, caught up 43 files in its first batch, and reconcile passed 17/17 (`docs/evidence/drill2_v2_*/steps.log`).
+
+**After the cut-over** the freshness monitor and `status.sh` count a file as loaded if *any* version committed it, so nothing needs changing there. Use `bash scripts/status.sh v2` to see the new version's ledger and log.
+
 **The cut-over, precisely:**
 - Files v1 committed were moved to `checkpoints/landing_archive/` and are never seen by v2.
 - Files still in `landing/` at cut-over (listed in `landing_files_at_cutover.txt`) are read by v2.

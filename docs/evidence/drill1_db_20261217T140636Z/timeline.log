@@ -1,0 +1,12 @@
+2026-12-17T14:06:36.184Z rehearsal start, mode=db query=stream_v1
+2026-12-17T14:08:37.181Z KILL -9 sent (inside the container) to pid(s) 
+2026-12-17T14:08:40.024Z state after kill: checkpoint offsets/ newest=0 commits/ newest= ; ledger newest batch=-1 ; stream DB sessions still open=0
+2026-12-17T14:08:40.128Z IN FLIGHT: batch 0 was planned (offset written) but its PostgreSQL transaction never committed (rolled back) -> on restart Spark re-runs 0 in full, once
+raw_events rows at kill: 0
+2026-12-17T14:08:46.561Z RESTART per runbook: scripts/start_job.sh v1
+started stream_v1; log: checkpoints/logs/stream_v1.log
+2026-12-17T14:08:59.538Z job restarted
+{"ts": "2026-12-17T14:09:09.094+00:00", "event": "batch_committed", "batch_id": 0, "files": 2, "data_rows": 201, "quarantined": 0, "inserted": 201, "duplicates": 0, "windows": 14, "max_landed_to_commit_s": 198.07, "took_s": 7.67}
+2026-12-17T14:09:25.024Z reconcile
+RESULT: PASS (13/13 checks)
+2026-12-17T14:09:58.133Z rehearsal end

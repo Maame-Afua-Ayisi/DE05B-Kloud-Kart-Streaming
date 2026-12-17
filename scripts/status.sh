@@ -31,7 +31,7 @@ import os, sys, time, psycopg
 q = sys.argv[1]; d = "/opt/kloudkart/landing"
 files = {f: os.path.getmtime(os.path.join(d, f)) for f in os.listdir(d) if f.startswith("events_")}
 with psycopg.connect() as c:
-    done = {r[0] for r in c.execute("SELECT source_file FROM file_ingest_log WHERE query_name=%s AND source_file = ANY(%s)", (q, list(files)))}
+    done = {r[0] for r in c.execute("SELECT source_file FROM file_ingest_log WHERE source_file = ANY(%s)", (list(files),))}   # any version
 pend = {f: m for f, m in files.items() if f not in done}
 age = max((time.time() - m for m in pend.values()), default=0)
 print(f"landed={len(files)} pending={len(pend)} oldest_pending_age_s={age:.0f}")

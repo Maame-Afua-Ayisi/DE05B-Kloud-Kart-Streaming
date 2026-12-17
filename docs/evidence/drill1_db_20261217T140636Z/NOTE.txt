@@ -1,0 +1,1 @@
+INVALID rehearsal: no stream job process existed when the trigger timed out (empty pid list, ledger -1, 0 rows); overlapped the reset of the next run. Do not cite as a drill result. Valid mid-write run: drill1_db_20261217T141018Z.
