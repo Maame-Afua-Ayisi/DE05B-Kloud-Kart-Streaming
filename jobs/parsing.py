@@ -5,7 +5,7 @@ or a quarantine row.
 Used by:
   * reconcile.py and simple_ingester.py (plain Python, these functions directly)
   * stream_job.py (Spark SQL expressions that mirror these rules 1:1; see
-    spark_rules() at the bottom - kept in this file so the two definitions sit
+    spark_parse() at the bottom - kept in this file so the two definitions sit
     side by side and are reviewed together)
 
 No credentials, no I/O, no Spark import at module level.
@@ -176,3 +176,80 @@ def parse_fields(f: list[str]) -> Parsed:
 
 def parse_line(line: str) -> Parsed:
     return parse_fields(split_line(line))
+
+
+# ============================================================================
+# Spark mirror of the rules above. Same order, same patterns, same outputs.
+# reconcile.py (plain Python, functions above) checks the job's output against
+# these rules on every run, so any drift between the two shows up as a FAIL.
+# ============================================================================
+# CSV-aware comma: a comma followed by an even number of quotes to end of line
+_SPLIT_OUTSIDE_QUOTES = r',(?=(?:[^"]*"[^"]*")*[^"]*$)'
+
+
+def spark_parse(lines):
+    """lines: DataFrame(source_file, landed_at, line_no, line) with header and
+    empty lines already removed. Returns it plus nfields, reason (NULL = valid)
+    and the clean event columns, using only built-in Spark SQL (no UDF)."""
+    from pyspark.sql import functions as F
+
+    def fld(i):          # i-th CSV field, '' when absent (from_csv gives NULL)
+        return F.coalesce(F.col("f").getItem(f"c{i}"), F.lit(""))
+
+    schema = ", ".join(f"c{i} STRING" for i in range(N_COLS + 1))
+    df = (lines
+          .withColumn("f", F.from_csv("line", schema, {"mode": "PERMISSIVE"}))
+          .withColumn("nfields", F.size(F.split("line", _SPLIT_OUTSIDE_QUOTES, -1))))
+
+    eid = F.trim(fld(0))
+    ts = F.trim(fld(1))
+    ev_time = (F.when(ts.rlike(RE_TS_PLAIN.pattern), F.expr("try_to_timestamp(trim(coalesce(f.c1,'')), 'yyyy-MM-dd HH:mm:ss')"))
+               .when(ts.rlike(RE_TS_ISO.pattern), F.expr("try_to_timestamp(substr(trim(coalesce(f.c1,'')), 1, 19), \"yyyy-MM-dd'T'HH:mm:ss\")"))
+               .when(ts.rlike(RE_TS_EPOCH_MS.pattern), F.expr("timestamp_millis(cast(trim(coalesce(f.c1,'')) AS BIGINT))"))
+               .when(ts.rlike(RE_TS_DAYFIRST.pattern), F.expr("try_to_timestamp(trim(coalesce(f.c1,'')), 'dd/MM/yyyy HH:mm')")))
+    et_key = F.lower(F.trim(fld(6)))
+    et = F.lit(None).cast("string")
+    for k, v in EVENT_TYPES.items():
+        et = F.when(et_key == k, F.lit(v)).otherwise(et)
+    cat_key = F.regexp_replace(F.replace(F.lower(F.trim(fld(5))), F.lit("&"), F.lit("and")), r"\s+", " ")
+    cat = F.lit(None).cast("string")
+    for k, v in CANONICAL_CATEGORIES.items():
+        cat = F.when(cat_key == k, F.lit(v)).otherwise(cat)
+    q = F.trim(fld(7))
+    q_ok = q.rlike(RE_INT.pattern) & (F.expr("try_cast(trim(coalesce(f.c7,'')) AS BIGINT)") > 0)
+    p, cur = F.trim(fld(8)), F.trim(fld(9))
+    price = (F.when((cur == "GHS") & p.rlike(RE_PRICE.pattern), p.cast("decimal(14,2)"))
+             .when((cur == "GHp") & p.rlike(RE_PESEWAS.pattern), (p.cast("decimal(18,0)") / 100).cast("decimal(14,2)")))
+    pid_s = F.trim(fld(4))
+    pid = F.when(pid_s.rlike(RE_INT.pattern), F.expr("try_cast(trim(coalesce(f.c4,'')) AS INT)"))
+
+    df = (df.withColumn("event_id", eid)
+            .withColumn("event_time", ev_time)
+            .withColumn("event_type", et)
+            .withColumn("category", cat)
+            .withColumn("q_ok", q_ok)
+            .withColumn("unit_price_ghs", price))
+    reason = (F.when(F.col("nfields") < N_COLS, F.lit(Q_TRUNCATED))
+               .when(F.col("nfields") > N_COLS + 1, F.lit(Q_TOO_MANY))
+               .when(~F.col("event_id").rlike(RE_EVENT_ID.pattern), F.lit(Q_BAD_ID))
+               .when(F.col("event_time").isNull(), F.lit(Q_BAD_TS))
+               .when(F.col("event_type").isNull(), F.lit(Q_BAD_TYPE))
+               .when(F.col("category").isNull(), F.lit(Q_BAD_CAT))
+               .when((F.col("event_type") == "purchase") & ~F.col("q_ok"), F.lit(Q_BAD_QTY))
+               .when((F.col("event_type") == "purchase") & F.col("unit_price_ghs").isNull(), F.lit(Q_BAD_PRICE)))
+
+    def nz(c):
+        return F.when(F.trim(c) != "", F.trim(c))
+
+    return (df.withColumn("reason", reason)
+              .withColumn("session_id", nz(fld(2)))
+              .withColumn("customer_id", nz(fld(3)))
+              .withColumn("product_id", pid)
+              .withColumn("product_known", F.coalesce(pid.between(CATALOGUE_MIN, CATALOGUE_MAX), F.lit(False)))
+              .withColumn("quantity", F.when(F.col("q_ok"), q.cast("int")))
+              .withColumn("price_raw", fld(8))
+              .withColumn("currency_raw", fld(9))
+              .withColumn("device", nz(fld(10)))
+              .withColumn("city", nz(F.split(fld(11), ",").getItem(0)))
+              .withColumn("ab_variant", F.when(F.col("nfields") > N_COLS, nz(fld(N_COLS))))
+              .drop("f", "q_ok"))
