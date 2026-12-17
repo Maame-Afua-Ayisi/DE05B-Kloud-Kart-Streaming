@@ -1,0 +1,19 @@
+# secrets: never commit
+.env
+.env.*
+!.env.example
+
+# runtime data
+landing/
+landing_*/
+archive/
+landing_archive/
+checkpoints/
+checkpoints_*/
+*.partial
+
+# local scratch
+__pycache__/
+*.pyc
+.venv/
+truth*.json

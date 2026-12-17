@@ -1,0 +1,8 @@
+polls=47727 over 75s (636/s)
+visible events_*.csv files observed: 1500
+dot-prefixed temp files observed: 880
+files seen at >1 size (readable before complete): 3
+  events_000390_20261217T105300.csv: sizes seen [0, 6784]
+  events_000453_20261217T105302.csv: sizes seen [0, 11425]
+  events_000741_20261217T105309.csv: sizes seen [0, 5332]
+files first seen at 0 bytes: 3
