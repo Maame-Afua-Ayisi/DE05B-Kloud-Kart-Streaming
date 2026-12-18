@@ -13,7 +13,7 @@ fi
 ARGS=""; [ $# -gt 0 ] && ARGS=$(printf ' %q' "$@")     # keep each argument whole (e.g. "scoreboard_5min:5 minutes:")
 LOG=checkpoints/logs/stream_$V.log
 BEFORE=$( { wc -l < "$LOG"; } 2>/dev/null || echo 0)          # only lines written after this launch count
-docker compose exec -d spark bash -c "spark-submit --driver-memory \$SPARK_DRIVER_MEMORY /opt/kloudkart/jobs/stream_job.py --version $V$ARGS >> /opt/kloudkart/checkpoints/logs/stream_$V.log 2>&1"
+docker compose exec -d spark bash -c "spark-submit --driver-memory \$SPARK_DRIVER_MEMORY /opt/kloudkart/jobs/ingest/stream_job.py --version $V$ARGS >> /opt/kloudkart/checkpoints/logs/stream_$V.log 2>&1"
 # Confirm it came up (post-mortem action 4): wait for this launch's query_started,
 # or fail loudly if the process is gone. A detached launch says nothing by itself.
 for i in $(seq 1 90); do

@@ -12,7 +12,7 @@ fi
 ARGS=""; [ $# -gt 0 ] && ARGS=$(printf ' %q' "$@")
 LOG=checkpoints/logs/simple_v1.log
 BEFORE=$( { wc -l < "$LOG"; } 2>/dev/null || echo 0)
-docker compose exec -d spark bash -c "python3 -u /opt/kloudkart/jobs/simple_ingester.py$ARGS >> /opt/kloudkart/checkpoints/logs/simple_v1.log 2>&1"
+docker compose exec -d spark bash -c "python3 -u /opt/kloudkart/jobs/ingest/simple_ingester.py$ARGS >> /opt/kloudkart/checkpoints/logs/simple_v1.log 2>&1"
 for i in $(seq 1 15); do
   sleep 1
   if tail -n +$((BEFORE + 1)) "$LOG" 2>/dev/null | grep -q '"simple_ingester_started"'; then

@@ -4,7 +4,7 @@ NOT handled. Plain Python over landed files, using parsing.py as the correct
 baseline.  python tools/revenue_impact.py <folder>... """
 import collections as C, csv, datetime as dt, glob, os, re, sys
 from pathlib import Path
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "jobs"))
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "jobs" / "common"))
 import parsing as P
 
 files = sorted([p for d in sys.argv[1:] for p in Path(d).glob("events_*.csv")],

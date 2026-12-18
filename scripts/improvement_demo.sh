@@ -3,11 +3,11 @@
 # SIMULATION: tools/promo_scenario.py withholds one category's purchase rows for a
 # window of minutes, the rest of the feed is untouched. Clean test state first.
 #   scripts/improvement_demo.sh
-# Evidence: docs/evidence/improvement_demo/
+# Evidence: evidence/improvement_demo/
 set -uo pipefail
 cd "$(dirname "$0")/.."
 export MSYS_NO_PATHCONV=1
-EV=docs/evidence/improvement_demo; rm -rf "$EV"; mkdir -p "$EV"
+EV=evidence/improvement_demo; rm -rf "$EV"; mkdir -p "$EV"
 step() { echo "$(date -u +%FT%T.%3NZ) $*" | tee -a "$EV/timeline.log"; }
 psqlq() { docker compose exec -T db sh -c "psql -U \"\$POSTGRES_USER\" -d \"\$POSTGRES_DB\" -At -c \"$1\"" | tr -d '\r'; }
 CAT="Phones and Accessories"; MIN=26; BAD_FROM=12; BAD_TO=19
@@ -24,7 +24,7 @@ psqlq "insert into promotions values ('Phone accessories flash sale', '$CAT', no
 step "promotion recorded: $(psqlq "select name||' / '||category||' / '||starts_at||' -> '||ends_at from promotions")"
 step "start conversion watch: $WATCH_ARGS"
 docker compose run -d --no-deps --name kloudkart_conversion spark \
-  python3 -u /opt/kloudkart/jobs/conversion_watch.py $WATCH_ARGS >/dev/null
+  python3 -u /opt/kloudkart/jobs/alerts/conversion_watch.py $WATCH_ARGS >/dev/null
 step "start feed scenario: $MIN min, $CAT purchases withheld in minutes $BAD_FROM-$BAD_TO"
 python -u tools/promo_scenario.py --minutes $MIN --bad-from $BAD_FROM --bad-to $BAD_TO --category "$CAT" \
   > "$EV/scenario.log" 2>&1
@@ -43,7 +43,7 @@ for m in sorted(d['messages'], key=lambda m: m['Created']):
 " > "$EV/emails.txt"
 grep -E "^20" "$EV/emails.txt" | tee -a "$EV/timeline.log"
 psqlq "select date_trunc('minute', window_start) as minute, sum(add_to_carts) carts, sum(purchases) buys from scoreboard_minute where category='$CAT' group by 1 order by 1" > "$EV/phones_per_minute.txt"
-docker compose exec -T spark python3 /opt/kloudkart/jobs/reconcile.py --query stream_v1 --wait-idle 120 > "$EV/reconcile.txt" 2>&1
+docker compose exec -T spark python3 /opt/kloudkart/jobs/checks/reconcile.py --query stream_v1 --wait-idle 120 > "$EV/reconcile.txt" 2>&1
 step "reconcile: $(tail -1 "$EV/reconcile.txt")"
 bash scripts/stop_job.sh >/dev/null
 step "demo end"

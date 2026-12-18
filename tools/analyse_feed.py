@@ -15,7 +15,7 @@ Precedence matches the pipeline: a row is first validated (quarantine wins),
 then valid rows are deduplicated on event_id, first arrival wins.
 
     python tools/analyse_feed.py landing_explore/normal [more folders] \
-        --truth landing_explore/truth_normal.json --out docs/evidence/x.md
+        --truth landing_explore/truth_normal.json --out evidence/x.md
 """
 from __future__ import annotations
 
@@ -29,7 +29,7 @@ import statistics
 import sys
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "jobs"))
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "jobs" / "common"))
 import parsing as P  # noqa: E402
 
 RE_NAME = re.compile(r"^events_(\d{6})_(\d{8}T\d{6})\.csv$")

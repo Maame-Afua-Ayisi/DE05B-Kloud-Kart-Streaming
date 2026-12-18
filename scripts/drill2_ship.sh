@@ -5,7 +5,7 @@
 #   e.g. scripts/drill2_ship.sh v1 v2 "scoreboard_5min:5 minutes:"
 #        scripts/drill2_ship.sh v1 v2 "scoreboard_minute_city:1 minute:city"
 #
-# Steps (each logged with a UTC timestamp to docs/evidence/drill2_<new>_<ts>/steps.log):
+# Steps (each logged with a UTC timestamp to evidence/drill2_<new>_<ts>/steps.log):
 #   1. stop the old job gracefully; record the cut-over point (last ledger batch,
 #      DB time, files still in landing)
 #   2. archive the old checkpoint (move, never delete) -> checkpoints/archive/
@@ -19,7 +19,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 export MSYS_NO_PATHCONV=1
 OLD=$1; NEW=$2; SPEC=$3; KEEP=${4:-yes}
-TS=$(date -u +%Y%m%dT%H%M%SZ); EV=docs/evidence/drill2_${NEW}_$TS; mkdir -p "$EV"
+TS=$(date -u +%Y%m%dT%H%M%SZ); EV=evidence/drill2_${NEW}_$TS; mkdir -p "$EV"
 step() { echo "$(date -u +%FT%T.%3NZ) $*" | tee -a "$EV/steps.log"; }
 psqlc() { docker compose exec -T db sh -c 'psql -v ON_ERROR_STOP=1 -X -q -U "$POSTGRES_USER" -d "$POSTGRES_DB" '"$1"; }
 OLD_SPECS=$(grep -o '"scoreboards": \[[^]]*\]' checkpoints/logs/stream_$OLD.log | tail -1 || true)
@@ -73,6 +73,6 @@ step "5 stream_$NEW started"
 
 step "6 waiting for catch-up, then reconciling both versions"
 sleep 20
-docker compose exec -T spark python3 /opt/kloudkart/jobs/reconcile.py --query "stream_$OLD,stream_$NEW" \
+docker compose exec -T spark python3 /opt/kloudkart/jobs/checks/reconcile.py --query "stream_$OLD,stream_$NEW" \
   --scoreboards "$SPECS_ARG" --wait-idle 120 | tee "$EV/reconcile.txt" | tee -a "$EV/steps.log"
 step "6 done. Old checkpoint kept at checkpoints/archive/stream_${OLD}_$TS until the new version is proven (runbook: when to delete)"

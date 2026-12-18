@@ -8,7 +8,7 @@ reader before it was complete (the generator's ~2% shutil.copyfile path).
 Dot-prefixed .partial files are listed separately: Spark's file source ignores
 names starting with '.' or '_'.
 
-    python tools/watch_partial.py <folder> --seconds 120 --out docs/evidence/partial_watch.txt
+    python tools/watch_partial.py <folder> --seconds 120 --out evidence/partial_watch.txt
 """
 import argparse
 import collections

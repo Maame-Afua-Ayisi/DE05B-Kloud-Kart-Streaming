@@ -3,12 +3,12 @@
 # PostgreSQL write is running, restart it, reconcile against the feed.
 # Expects a live feed and a running ingester (see scripts/start_simple.sh).
 #   scripts/drill1_simple.sh
-# Evidence: docs/evidence/drill1_simple_<ts>/
+# Evidence: evidence/drill1_simple_<ts>/
 set -uo pipefail
 cd "$(dirname "$0")/.."
 export MSYS_NO_PATHCONV=1
 Q=simple_v1
-TS=$(date -u +%Y%m%dT%H%M%SZ); EV=docs/evidence/drill1_simple_$TS; mkdir -p "$EV"
+TS=$(date -u +%Y%m%dT%H%M%SZ); EV=evidence/drill1_simple_$TS; mkdir -p "$EV"
 step() { echo "$(date -u +%FT%T.%3NZ) $*" | tee -a "$EV/timeline.log"; }
 psqlq() { docker compose exec -T db sh -c "psql -U \"\$POSTGRES_USER\" -d \"\$POSTGRES_DB\" -At -c \"$1\"" | tr -d '\r'; }
 step "rehearsal start, query=$Q"
@@ -46,5 +46,5 @@ sleep 25
 grep '^{' checkpoints/logs/$Q.log | tail -15 > "$EV/ingester_log_after_restart.txt"
 grep -E "\"batch_id\": $((L + 1))[,}]" checkpoints/logs/$Q.log | tail -1 | tee -a "$EV/timeline.log"
 step "reconcile"
-docker compose exec -T spark python3 /opt/kloudkart/jobs/reconcile.py --query "$Q" --wait-idle 120 | tee "$EV/reconcile.txt" | tail -1 | tee -a "$EV/timeline.log"
+docker compose exec -T spark python3 /opt/kloudkart/jobs/checks/reconcile.py --query "$Q" --wait-idle 120 | tee "$EV/reconcile.txt" | tail -1 | tee -a "$EV/timeline.log"
 step "rehearsal end"

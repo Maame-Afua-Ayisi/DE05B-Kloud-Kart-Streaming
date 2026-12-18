@@ -18,7 +18,7 @@ Nana wants to hear from the system, not from a shopper, when the numbers stop be
 
 ## Decision
 
-A separate process, `jobs/freshness_monitor.py`, runs in its **own container** (started from the same image with `docker compose run --no-deps`). It keeps working if the job, or the whole Spark container, dies.
+A separate process, `jobs/alerts/freshness_monitor.py`, runs in its **own container** (started from the same image with `docker compose run --no-deps`). It keeps working if the job, or the whole Spark container, dies.
 
 **Every 15 s** it computes:
 
@@ -85,9 +85,9 @@ A separate process, `jobs/freshness_monitor.py`, runs in its **own container** (
 
 | Scenario | What happened | Evidence |
 |---|---|---|
-| 20-minute normal runs (11:39–11:59 and 12:04–12:24 UTC) | 0 breaches, 0 emails | monitor log; `docs/evidence/latency_normal20*/` |
-| **Job stopped while files kept landing** (deliberate demo, 13:30:17 UTC) | **FIRING** email at **13:31:02**, 45 s after the stop, freshness 47.5 s, 16 files waiting. 10 breached checks produced exactly **one** email | [evidence/freshness_demo/](../docs/evidence/freshness_demo/): `timeline.log`, `monitor.log`, `emails.txt`, `mailpit_messages.json` |
+| 20-minute normal runs (11:39–11:59 and 12:04–12:24 UTC) | 0 breaches, 0 emails | monitor log; `evidence/latency_normal20*/` |
+| **Job stopped while files kept landing** (deliberate demo, 13:30:17 UTC) | **FIRING** email at **13:31:02**, 45 s after the stop, freshness 47.5 s, 16 files waiting. 10 breached checks produced exactly **one** email | [evidence/freshness_demo/](../evidence/freshness_demo/): `timeline.log`, `monitor.log`, `emails.txt`, `mailpit_messages.json` |
 | **Job restarted** per runbook (13:32:20) | **RESOLVED** at **13:33:32** (72 s after the restart: about 10 s JVM start + backlog catch-up + 2 healthy checks). The email reports "stale for 2.5 min, worst lag 160 s". Reconcile afterwards: **13/13 PASS**, nothing lost while the job was down | same |
 | **Feed stopped** (13:35:18) | **No** staleness alert. One **FEED QUIET** at 13:37:17 (demo setting `--quiet-after 120`; the default is 600 s) | same |
-| Unplanned: the job died at start-up on a configuration error while the generator kept writing (12:02 UTC) | FIRING at 12:03:07 (freshness 59 s, 20 files waiting). It "resolved" at 12:04:07 only because the test reset emptied the folder, which is recorded as such, not as a recovery | [evidence/freshness_unplanned_1202/](../docs/evidence/freshness_unplanned_1202/) |
+| Unplanned: the job died at start-up on a configuration error while the generator kept writing (12:02 UTC) | FIRING at 12:03:07 (freshness 59 s, 20 files waiting). It "resolved" at 12:04:07 only because the test reset emptied the folder, which is recorded as such, not as a recovery | [evidence/freshness_unplanned_1202/](../evidence/freshness_unplanned_1202/) |
 | Database down | FIRING with "database unreachable" in the detail | by design; not demonstrated |

@@ -3,7 +3,7 @@
 ## Target
 
 - **Freshness:** every file's rows queryable within **30 s** of the file landing, at a rate the generator actually achieves.
-- **Volume to cover:** Kloud Kart's real volume, from [evidence/volume_translation.txt](evidence/volume_translation.txt):
+- **Volume to cover:** Kloud Kart's real volume, from [evidence/volume_translation.txt](../evidence/volume_translation.txt):
 
 | Situation | Events/s |
 |---|---|
@@ -26,12 +26,12 @@
 - **Other load:** the Module 5A containers were running and idle during every run.
 - **Freshness monitor:** stopped during the load test (from 14:41 UTC on 2026-12-17) so that the resets between steps would not set it off.
 
-**Engines compared.** Both use the same parsing rules (`jobs/parsing.py`) and the same transactional writer (`jobs/pg_writer.py`), so they give the same duplicate guarantees and identical tables.
+**Engines compared.** Both use the same parsing rules (`jobs/common/parsing.py`) and the same transactional writer (`jobs/common/pg_writer.py`), so they give the same duplicate guarantees and identical tables.
 
 | Engine | What it is | Settings |
 |---|---|---|
-| **Spark** | `jobs/stream_job.py`, Structured Streaming file source | 5 s trigger, `maxFilesPerTrigger=1000`, processed files archived |
-| **Simple** | `jobs/simple_ingester.py`: one Python process lists the folder, reads new files and calls the same writer | 5 s poll (also 60 s, the developer's proposal), 1 s settle, up to 1,000 files per poll |
+| **Spark** | `jobs/ingest/stream_job.py`, Structured Streaming file source | 5 s trigger, `maxFilesPerTrigger=1000`, processed files archived |
+| **Simple** | `jobs/ingest/simple_ingester.py`: one Python process lists the folder, reads new files and calls the same writer | 5 s poll (also 60 s, the developer's proposal), 1 s settle, up to 1,000 files per poll |
 
 **Storage compared:**
 - **bind:** `landing/` is a Windows folder shared into the container. This is the default setup.
@@ -139,7 +139,7 @@ At today's feed rate Spark keeps about one CPU busy and holds about 1.5 GB. The 
 
 ## Before / after
 
-**Listing cost**, measured with `jobs/listing_cost.py` (one listing of a folder holding N files). Spark's file source makes this kind of listing on every trigger.
+**Listing cost**, measured with `jobs/measure/listing_cost.py` (one listing of a folder holding N files). Spark's file source makes this kind of listing on every trigger.
 
 | Stage | Before (shared Windows folder) | After (Docker volume) | Change |
 |---|---|---|---|
@@ -149,7 +149,7 @@ At today's feed rate Spark keeps about one CPU busy and holds about 1.5 GB. The 
 | Spark listing, 20,000 files | 152.7 s | 15.4 s | 9.9× faster |
 | Plain directory scan, 1,000 files | 0.76 s | 0.025 s | 30× faster |
 
-Evidence: [listing_cost.txt](evidence/listing_cost.txt), [listing_cost_volume.txt](evidence/listing_cost_volume.txt).
+Evidence: [listing_cost.txt](../evidence/listing_cost.txt), [listing_cost_volume.txt](../evidence/listing_cost_volume.txt).
 
 **Spark at 500 events/s, where a cycle's time goes** (batch 4, shared folder, from the job's progress log):
 

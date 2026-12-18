@@ -72,7 +72,7 @@ All four happen in **one** PostgreSQL transaction per micro-batch (ADR-001).
 - **What this buys:**
   - **Exactly-once in effect** for both raw events and the scoreboard, even though Spark's `foreachBatch` delivery is at-least-once. The idempotent writes (PK, ledger, recompute) make the second delivery a no-op.
   - **The scoreboard can be rebuilt from raw events at any moment.** That is the whole Drill 2 strategy.
-  - **Proved, not claimed:** the reconciler (`jobs/reconcile.py`) recounts everything from the files on disk.
+  - **Proved, not claimed:** the reconciler (`jobs/checks/reconcile.py`) recounts everything from the files on disk.
     - After 60 live files plus a 30-file replay: 4,657 events, 0 inserted by the replay, **13/13 checks PASS**.
     - A deliberate sabotage (5 events deleted, one window inflated by 3) produced **7 FAILs**, and `--repair` restored both.
 - **What this costs:**

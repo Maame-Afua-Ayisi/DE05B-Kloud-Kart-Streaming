@@ -4,12 +4,12 @@
 #   scripts/drill1_rehearse.sh [db|spark] [version]
 #     db    : kill while the job holds an open PostgreSQL transaction (mid-write)
 #     spark : kill when offsets/N exists but commits/N doesn't (batch N in flight)
-# Evidence: docs/evidence/drill1_<ts>/
+# Evidence: evidence/drill1_<ts>/
 set -uo pipefail
 cd "$(dirname "$0")/.."
 export MSYS_NO_PATHCONV=1
 MODE=${1:-db}; V=${2:-v1}; Q=stream_$V
-TS=$(date -u +%Y%m%dT%H%M%SZ); EV=docs/evidence/drill1_${MODE}_$TS; mkdir -p "$EV"
+TS=$(date -u +%Y%m%dT%H%M%SZ); EV=evidence/drill1_${MODE}_$TS; mkdir -p "$EV"
 step() { echo "$(date -u +%FT%T.%3NZ) $*" | tee -a "$EV/timeline.log"; }
 psqlq() { docker compose exec -T db sh -c "psql -X -At -U \"\$POSTGRES_USER\" -d \"\$POSTGRES_DB\" -c \"$1\"" | tr -d '\r'; }
 step "rehearsal start, mode=$MODE query=$Q"
@@ -66,5 +66,5 @@ sleep 25
 grep '^{' checkpoints/logs/$Q.log | tail -25 > "$EV/job_log_after_restart.txt"
 grep -E "\"batch_id\": ${O:-0}[,}]" checkpoints/logs/$Q.log | grep -E "batch_committed|batch_skipped" | tee -a "$EV/timeline.log"
 step "reconcile"
-docker compose exec -T spark python3 /opt/kloudkart/jobs/reconcile.py --query "$Q" --wait-idle 120 | tee "$EV/reconcile.txt" | tail -1 | tee -a "$EV/timeline.log"
+docker compose exec -T spark python3 /opt/kloudkart/jobs/checks/reconcile.py --query "$Q" --wait-idle 120 | tee "$EV/reconcile.txt" | tail -1 | tee -a "$EV/timeline.log"
 step "rehearsal end"

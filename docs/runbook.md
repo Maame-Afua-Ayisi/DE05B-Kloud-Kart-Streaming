@@ -58,7 +58,7 @@ It writes the same tables, with the same duplicate protection, as the streaming 
 bash scripts/stop_job.sh                                   # stop the streaming job first
 bash scripts/start_simple.sh                               # prints "started simple_v1" or FAILED + log tail
 docker compose exec spark pkill -f simple_ingester.py      # stop it
-docker compose exec spark python3 /opt/kloudkart/jobs/reconcile.py --query simple_v1 --wait-idle 120
+docker compose exec spark python3 /opt/kloudkart/jobs/checks/reconcile.py --query simple_v1 --wait-idle 120
 ```
 
 - **It has no checkpoint.** "What's done" is the `file_ingest_log` table, read at start-up, so there is nothing to delete or archive.
@@ -93,7 +93,7 @@ The email subject is `[Kloud Kart] FIRING: shopper numbers stale (N s > 30 s)`.
    - `tail -5 checkpoints/logs/stream_v1.log`. Note the last error line for the post-mortem.
    - `bash scripts/start_job.sh v1`.
    - Within about 1 minute the backlog drains: watch `pending` fall to 0 in `status.sh`.
-   - Then `docker compose exec spark python3 /opt/kloudkart/jobs/reconcile.py --wait-idle 120`, which must end `RESULT: PASS`.
+   - Then `docker compose exec spark python3 /opt/kloudkart/jobs/checks/reconcile.py --wait-idle 120`, which must end `RESULT: PASS`.
 4. **Job running but stuck** (no `batch_committed` for more than 1 minute while files are pending):
    - **Database reachable?** `docker compose ps`: db must be `healthy`. If not: `docker compose up -d db`. The job retries 5 times, then stops. Go to step 3.
    - **CPU or memory pinned?** `docker stats --no-stream`. If spark sits at 200% CPU and the ledger shows huge batches, it's a backlog: it drains by itself. Watch for 5 minutes.
@@ -118,10 +118,10 @@ Either way: nothing lost, nothing counted twice.
 2. **Don't touch the checkpoint folder.** Don't delete or edit anything in `checkpoints/stream_v1/`.
 3. `bash scripts/start_job.sh v1`.
 4. Wait for `query_started`, then for the first `batch_committed` or `batch_skipped_already_committed` with the in-flight batch id: `grep '"batch_id": 812' checkpoints/logs/stream_v1.log`.
-5. Prove it: `docker compose exec spark python3 /opt/kloudkart/jobs/reconcile.py --wait-idle 120`. It must print `RESULT: PASS (13/13 checks)`. Save the output: `... > docs/evidence/drill1_live_reconcile.txt`.
+5. Prove it: `docker compose exec spark python3 /opt/kloudkart/jobs/checks/reconcile.py --wait-idle 120`. It must print `RESULT: PASS (13/13 checks)`. Save the output: `... > evidence/drill1_live_reconcile.txt`.
 6. Record kill time, detection time (the alert email time) and recovery time for `postmortem.md`.
 
-To rehearse: `bash scripts/drill1_rehearse.sh db` (kill during the PostgreSQL write) or `bash scripts/drill1_rehearse.sh spark` (kill between offset and commit). Each writes a timeline to `docs/evidence/drill1_*`.
+To rehearse: `bash scripts/drill1_rehearse.sh db` (kill during the PostgreSQL write) or `bash scripts/drill1_rehearse.sh spark` (kill between offset and commit). Each writes a timeline to `evidence/drill1_*`.
 
 ## 6. Drill 2: ship a scoreboard change the checkpoint can't absorb
 
@@ -140,7 +140,7 @@ bash scripts/drill2_ship.sh v1 v2 "scoreboard_5min:5 minutes:"
 bash scripts/drill2_ship.sh v1 v2 "scoreboard_minute_city:1 minute:city"
 ```
 
-It does, with a timestamp per step in `docs/evidence/drill2_v2_<time>/steps.log`:
+It does, with a timestamp per step in `evidence/drill2_v2_<time>/steps.log`:
 1. **Stops v1 gracefully** and records the **cut-over point**: v1's last committed batch id, the database time, and the list of files still in `landing/`.
 2. **Archives** `checkpoints/stream_v1` to `checkpoints/archive/stream_v1_<time>` (moved, not deleted).
 3. **Creates** the new table and writes its SQL to `sql/NNN_<table>.sql`.
@@ -152,9 +152,9 @@ It does, with a timestamp per step in `docs/evidence/drill2_v2_<time>/steps.log`
 - Nothing is lost. v1 is stopped, its checkpoint is archived, and the new table is backfilled. Files simply wait in `landing/`, and the freshness alert will fire within about a minute.
 - Read the last lines it printed (usually a typo in the spec, or a missing table) and fix it.
 - Re-run only step 5 by hand: `bash scripts/start_job.sh v2 --scoreboards "v1,<your spec>"`.
-- Then reconcile: `docker compose exec spark python3 /opt/kloudkart/jobs/reconcile.py --query stream_v1,stream_v2 --scoreboards "v1,<your spec>" --wait-idle 120`.
+- Then reconcile: `docker compose exec spark python3 /opt/kloudkart/jobs/checks/reconcile.py --query stream_v1,stream_v2 --scoreboards "v1,<your spec>" --wait-idle 120`.
 
-This happened in rehearsal on 2026-12-17: a spec containing a space was split by the start script (since fixed). v2 started 7 minutes late, caught up 43 files in its first batch, and reconcile passed 17/17 (`docs/evidence/drill2_v2_*/steps.log`).
+This happened in rehearsal on 2026-12-17: a spec containing a space was split by the start script (since fixed). v2 started 7 minutes late, caught up 43 files in its first batch, and reconcile passed 17/17 (`evidence/drill2_v2_*/steps.log`).
 
 **After the cut-over** the freshness monitor and `status.sh` count a file as loaded if *any* version committed it, so nothing needs changing there. Use `bash scripts/status.sh v2` to see the new version's ledger and log.
 
@@ -171,7 +171,7 @@ This happened in rehearsal on 2026-12-17: a spec containing a space was split by
 2. `mv checkpoints/archive/stream_v1_<time> checkpoints/stream_v1`
 3. `bash scripts/start_job.sh v1`
 
-v1 resumes where it stopped. Files processed only by v2 are already in `raw_events`, and v1 doesn't re-list archived files, so the v1 scoreboard needs `docker compose exec spark python3 /opt/kloudkart/jobs/reconcile.py --repair` to pick up their windows.
+v1 resumes where it stopped. Files processed only by v2 are already in `raw_events`, and v1 doesn't re-list archived files, so the v1 scoreboard needs `docker compose exec spark python3 /opt/kloudkart/jobs/checks/reconcile.py --repair` to pick up their windows.
 
 ## 7. Checkpoints: when is it safe to delete one?
 
@@ -190,7 +190,7 @@ Losing a checkpoint can never double-count, because duplicates are stopped by th
 ## 8. Reconciliation: proof the numbers are right
 
 ```bash
-docker compose exec spark python3 /opt/kloudkart/jobs/reconcile.py --wait-idle 120
+docker compose exec spark python3 /opt/kloudkart/jobs/checks/reconcile.py --wait-idle 120
 ```
 
 It re-reads every landed file (landing + archive) with the shared rules and compares, field by field and window by window, with PostgreSQL. Each line is `PASS` or `FAIL`, and the last line is `RESULT: PASS (n/n checks)`.

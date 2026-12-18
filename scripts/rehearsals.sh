@@ -5,7 +5,7 @@
 set -uo pipefail
 cd "$(dirname "$0")/.."
 export MSYS_NO_PATHCONV=1
-EV=docs/evidence/rehearsals_$(date -u +%Y%m%dT%H%M%SZ); mkdir -p "$EV"
+EV=evidence/rehearsals_$(date -u +%Y%m%dT%H%M%SZ); mkdir -p "$EV"
 step() { echo "$(date -u +%FT%TZ) $*" | tee -a "$EV/run.log"; }
 bash scripts/reset_test_env.sh --yes stream_v1 stream_v2 >/dev/null
 rm -rf checkpoints/archive
@@ -27,7 +27,7 @@ step "Drill 2 rehearsal: 1-minute -> 5-minute windows"
 bash scripts/drill2_ship.sh v1 v2 "scoreboard_5min:5 minutes:" yes 2>&1 | tee -a "$EV/run.log"
 wait $GEN
 step "generator done; final reconcile of both versions after drain"
-docker compose exec -T spark python3 /opt/kloudkart/jobs/reconcile.py --query stream_v1,stream_v2 \
+docker compose exec -T spark python3 /opt/kloudkart/jobs/checks/reconcile.py --query stream_v1,stream_v2 \
   --scoreboards "v1,scoreboard_5min:5 minutes:" --wait-idle 120 2>&1 | tee "$EV/final_reconcile.txt" | tail -4 | tee -a "$EV/run.log"
 bash scripts/stop_job.sh >/dev/null
 step "rehearsals end"

@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
 # Demonstrate the freshness alert on a real run: FIRING when the job is
 # stopped while files keep landing, RESOLVED after restart, FEED QUIET when
-# the feed stops. Evidence -> docs/evidence/freshness_demo/
+# the feed stops. Evidence -> evidence/freshness_demo/
 #   scripts/freshness_demo.sh
 set -uo pipefail
 cd "$(dirname "$0")/.."
 export MSYS_NO_PATHCONV=1
-EV=docs/evidence/freshness_demo; rm -rf "$EV"; mkdir -p "$EV"
+EV=evidence/freshness_demo; rm -rf "$EV"; mkdir -p "$EV"
 step() { echo "$(date -u +%FT%TZ) $*" | tee -a "$EV/timeline.log"; }
 bash scripts/reset_test_env.sh --yes > /dev/null
 : > checkpoints/logs/stream_v1.log
@@ -43,5 +43,5 @@ with open(f"{ev}/emails.txt", "w") as out:
         out.write(f"=== {m['Created']}  To: {m['To'][0]['Address']}  Subject: {m['Subject']}\n{text}\n")
 PY
 grep '^{' checkpoints/logs/stream_v1.log > "$EV/job.log"
-docker compose exec -T spark python3 /opt/kloudkart/jobs/reconcile.py | tail -1 | tee -a "$EV/timeline.log"
+docker compose exec -T spark python3 /opt/kloudkart/jobs/checks/reconcile.py | tail -1 | tee -a "$EV/timeline.log"
 step "demo end"

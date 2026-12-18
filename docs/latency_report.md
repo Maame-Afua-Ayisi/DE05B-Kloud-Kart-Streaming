@@ -21,7 +21,7 @@ A file's rows must be queryable in PostgreSQL **within 30 seconds of the file la
 - **What was timed:** from the file's **modification time** (`_metadata.file_modification_time`, the moment the file appeared complete under its final name) to **`committed_at`** (`clock_timestamp()` stamped inside the batch's PostgreSQL transaction, immediately before `COMMIT`). Per file, from `file_ingest_log.latency_s`.
   - The rows become visible at `COMMIT`, a few milliseconds after `committed_at`. That is too small to change any figure here.
   - The figure includes everything: the wait for the next 5 s trigger, Spark's folder listing and checkpoint writes, parsing, and the whole database transaction (insert, quarantine, scoreboard recompute, ledger).
-- **Clocks:** the file mtime as seen inside the container was within **2 ms** of the host's write time. The database clock agreed with the host to within the 0.1–0.2 s overhead of `docker exec` ([evidence/clock_alignment.txt](evidence/clock_alignment.txt)). All three share the WSL2 VM's clock, so the bind mount introduces no skew.
+- **Clocks:** the file mtime as seen inside the container was within **2 ms** of the host's write time. The database clock agreed with the host to within the 0.1–0.2 s overhead of `docker exec` ([evidence/clock_alignment.txt](../evidence/clock_alignment.txt)). All three share the WSL2 VM's clock, so the bind mount introduces no skew.
 - **Runs:**
   - Each run started from a clean database, landing folder and checkpoint (`scripts/reset_test_env.sh`), because same-cohort generator runs re-use event ids (data_findings F-14).
   - The job was started fresh (**cold JVM**) and the generator started as soon as the query reported `query_started`, so the cold first batches are **included**.
@@ -33,10 +33,10 @@ A file's rows must be queryable in PostgreSQL **within 30 seconds of the file la
   ```bash
   bash scripts/latency_run.sh normal20 --minutes 20
   bash scripts/latency_run.sh flash10  --minutes 10 --flash-sale
-  python tools/latency_stats.py docs/evidence/latency_normal20/file_latency.csv
+  python tools/latency_stats.py evidence/latency_normal20/file_latency.csv
   ```
 
-  Each run's directory under `docs/evidence/latency_<label>/` holds:
+  Each run's directory under `evidence/latency_<label>/` holds:
   - `run.txt` (timestamps)
   - `generator.log`
   - `file_latency.csv` (one row per file)
@@ -114,7 +114,7 @@ Archiving matters more over a day than over 20 minutes. A full day at today's si
   - My working hypothesis is metadata slowdown in the Windows-to-WSL2 bind mount after many file creates and renames in one folder. The compose file warns that these shared folders are slow, and suggests a Docker volume instead.
   - It stayed well inside the bar (p95 10.9 s). The load test's listing measurements test the hypothesis. A production host on a native Linux filesystem wouldn't have this layer.
 - **Single runs.** One run per scenario, each fully reported, with no best-of-N selection. The two normal runs agree to within about 1.3 s at the median and 2.9 s at p95.
-- **The simulator is not production.** The simulator's normal feed (26 events/s) is **about 16×** Nana's real average (4,000 orders a day ≈ 1.66 events/s, using the feed's 2.78% purchase share) and above her real flash-sale peak (about 21.6 events/s) ([evidence/volume_translation.txt](evidence/volume_translation.txt)). These runs are therefore harder than today's real traffic.
+- **The simulator is not production.** The simulator's normal feed (26 events/s) is **about 16×** Nana's real average (4,000 orders a day ≈ 1.66 events/s, using the feed's 2.78% purchase share) and above her real flash-sale peak (about 21.6 events/s) ([evidence/volume_translation.txt](../evidence/volume_translation.txt)). These runs are therefore harder than today's real traffic.
 - **The flash run was faster than the normal run.** A flash sale doesn't change the file interval (still about 3 s), only rows per file, and the 10-minute run ended before the slowdown above appeared.
 - **Cold start counts.** The first batch after a (re)start takes 9–12 s. After Drill 1, the first minute after restart includes that cost on top of the backlog. It is measured in the post-mortem.
 - **Laptop power.** An idle laptop goes into Modern Standby (observed 12:38–13:26 UTC), and nothing runs during it. Later long runs used `tools/keep_awake.ps1`, a process-scoped "stay awake" request that changes no settings. A production host must not sleep.

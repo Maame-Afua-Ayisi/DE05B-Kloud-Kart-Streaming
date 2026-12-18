@@ -15,7 +15,7 @@ What it does NOT have (on purpose, it's the developer's proposal):
   * a --settle delay instead of Spark's short-read check: files younger than
     --settle seconds are left for the next poll (non-atomic writes, F-04)
 
-    docker compose exec spark python3 /opt/kloudkart/jobs/simple_ingester.py --poll 5
+    docker compose exec spark python3 /opt/kloudkart/jobs/ingest/simple_ingester.py --poll 5
 """
 from __future__ import annotations
 
@@ -26,7 +26,7 @@ import sys
 import time
 from pathlib import Path
 
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "common"))   # jobs/common
 import parsing as P  # noqa: E402
 import scoreboard as SB  # noqa: E402
 from pg_writer import DB, log, write_batch  # noqa: E402

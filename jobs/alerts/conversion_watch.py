@@ -19,7 +19,7 @@ data", never a breach. If a row in `promotions` is active for the category,
 the email says so (that's when it matters most).
 
     docker compose run -d --no-deps --name kloudkart_conversion spark \
-        python3 -u /opt/kloudkart/jobs/conversion_watch.py
+        python3 -u /opt/kloudkart/jobs/alerts/conversion_watch.py
 """
 from __future__ import annotations
 

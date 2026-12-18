@@ -7,7 +7,7 @@ listStatus + glob filter) on every trigger, then filters out files it has seen.
 This times that exact call on the bind-mounted folder, at growing file counts,
 inside the spark container. Run with spark-submit (needs the JVM):
 
-    spark-submit /opt/kloudkart/jobs/listing_cost.py /opt/kloudkart/landing/_listtest 100 1000 5000 20000
+    spark-submit /opt/kloudkart/jobs/measure/listing_cost.py /opt/kloudkart/landing/_listtest 100 1000 5000 20000
 """
 import os
 import statistics

@@ -18,7 +18,7 @@ Prints PASS/FAIL per check; exit code 0 only if every check passes.
 through the same idempotent statements the job uses, then re-checks.
 
 Run inside the spark container (psycopg + PG* env are there):
-    docker compose exec spark python3 /opt/kloudkart/jobs/reconcile.py
+    docker compose exec spark python3 /opt/kloudkart/jobs/checks/reconcile.py
 """
 from __future__ import annotations
 
@@ -32,7 +32,7 @@ import time
 from decimal import Decimal
 from pathlib import Path
 
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "common"))   # jobs/common
 import parsing as P  # noqa: E402
 import scoreboard as SB  # noqa: E402
 

@@ -19,7 +19,7 @@ bash scripts/apply_sql.sh
 # 4. the streaming job (spark-submit inside the spark container, detached)
 bash scripts/start_job.sh v1
 #    the same thing by hand:
-#    docker compose exec spark spark-submit /opt/kloudkart/jobs/stream_job.py --version v1
+#    docker compose exec spark spark-submit /opt/kloudkart/jobs/ingest/stream_job.py --version v1
 
 # 5. the feed
 python event_generator.py --cohort <your-cohort> --out ./landing
@@ -30,7 +30,7 @@ Then:
 ```bash
 bash scripts/status.sh                                   # health at a glance
 bash scripts/start_monitor.sh                            # freshness alert -> http://localhost:8025
-docker compose exec spark python3 /opt/kloudkart/jobs/reconcile.py --wait-idle 120   # proof: PASS/FAIL
+docker compose exec spark python3 /opt/kloudkart/jobs/checks/reconcile.py --wait-idle 120   # proof: PASS/FAIL
 ```
 
 Query the scoreboard (e.g. `docker compose exec db psql -U kloudkart -d kloudkart`; psql uses the container's local socket, so no password is typed):
@@ -45,21 +45,22 @@ SELECT * FROM daily_purchases;             -- Finance figure per UTC day, provis
 
 ## Layout
 
-| Path | What |
-|---|---|
-| `jobs/stream_job.py` | the streaming job: file source → parse → one PostgreSQL transaction per micro-batch |
-| `jobs/parsing.py` | the cleaning and quarantine rules, in Python and as the Spark mirror |
-| `jobs/pg_writer.py`, `jobs/scoreboard.py` | the transactional write; the scoreboard recompute |
-| `jobs/reconcile.py` | independent check of the database against the files (`--repair`) |
-| `jobs/freshness_monitor.py` | the freshness alert (separate process) |
-| `jobs/conversion_watch.py` | improvement: "carts not converting" alert |
-| `jobs/simple_ingester.py` | the plain Python ingester: same tables and guarantees, no Spark. **Recommended for production in ADR-004**. Start with `scripts/start_simple.sh` (runbook 2a) |
-| `sql/` | schema and views, applied in order by `scripts/apply_sql.sh` |
-| `scripts/` | start/stop/status, monitor, load test (`loadtest.sh`), latency run, drill rehearsals (`drill1_rehearse.sh`, `drill1_simple.sh`, `drill2_ship.sh`), improvement demo (`improvement_demo.sh`) |
-| `tools/` | feed analysis, partial-write watcher, stats sampling, scenario simulator |
-| `decisions/` | ADRs |
-| `docs/` | data findings, latency report, load test results, runbook, post-mortem, progress checklist, evidence |
-| `client_memo.md`, `improvement.md` | the memo to Nana; the improvement beyond the brief |
+| Path | Role | What |
+|---|---|---|
+| `jobs/common/` | shared rules | `parsing.py` (cleaning and quarantine rules, in Python and as the Spark mirror), `pg_writer.py` (one transaction per batch), `scoreboard.py` (recompute touched windows) |
+| `jobs/ingest/` | the two engines | `stream_job.py` (Spark Structured Streaming); `simple_ingester.py` (plain Python, **recommended in ADR-004**, start with `scripts/start_simple.sh`) |
+| `jobs/alerts/` | watching | `freshness_monitor.py` (numbers stale); `conversion_watch.py` (the improvement: carts not converting) |
+| `jobs/checks/` | proof | `reconcile.py`: independent check of the database against the files (`--repair`) |
+| `jobs/measure/` | measurement | `listing_cost.py`: folder-listing cost (load test report) |
+| `sql/` | schema | tables and views, applied in order by `scripts/apply_sql.sh` |
+| `scripts/` | operations | start/stop/status, monitor, load test (`loadtest.sh`), latency run, drill rehearsals (`drill1_rehearse.sh`, `drill1_simple.sh`, `drill2_ship.sh`), improvement demo (`improvement_demo.sh`) |
+| `tools/` | analysis | feed analysis, partial-write watcher, stats sampling, scenario simulator |
+| `decisions/` | decisions | ADR-001 to ADR-005 |
+| `docs/` | reports | data findings, latency report, load test results, runbook, post-mortem, machine, progress checklist |
+| `evidence/` | proof | every run's raw output, linked from the reports |
+| `client_memo.md`, `improvement.md` | for Nana | the memo; the improvement beyond the brief |
+
+[jobs/README.md](jobs/README.md) shows how the job files depend on each other.
 
 ## Security
 

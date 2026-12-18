@@ -39,7 +39,7 @@ For 7.6 minutes no new shopper activity reached either scoreboard. Files kept ar
 | **13:53:50** | **Reconciliation: PASS 17/17.** 180/180 files committed, 13,730 events, both scoreboards equal a recount from the feed and each other. | `reconcile_after_recovery.txt` |
 | 13:54:05 | Monitor restarted with an unrelated fix. **No "resolved" email was ever sent for the 13:47 alert.** | `alert_emails.txt`, monitor log |
 
-Evidence folder: [docs/evidence/drill2_v2_20261217T134609Z/](evidence/drill2_v2_20261217T134609Z/)
+Evidence folder: [evidence/drill2_v2_20261217T134609Z/](../evidence/drill2_v2_20261217T134609Z/)
 
 ## Detection
 

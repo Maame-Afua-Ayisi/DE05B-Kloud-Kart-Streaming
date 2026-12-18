@@ -24,7 +24,7 @@ Alerts are emails (SMTP, no auth: the Mailpit catcher in this lab) plus a JSON
 log line per check. Credentials: PG* environment only.
 
     docker compose run -d --no-deps --name kloudkart_freshness spark \
-        python3 /opt/kloudkart/jobs/freshness_monitor.py
+        python3 /opt/kloudkart/jobs/alerts/freshness_monitor.py
 """
 from __future__ import annotations
 

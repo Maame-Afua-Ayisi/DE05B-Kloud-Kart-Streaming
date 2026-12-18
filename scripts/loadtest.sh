@@ -7,15 +7,15 @@
 #   LANDING_DIR=spark_landing (this script recreates it). The generator runs in its
 #   own container (docker compose run) so it does not share Spark's 2-CPU quota.
 # Stops early when steady-state p95 (files landing >= 60 s after the first) > 30 s, or the generator achieves < 80% of the asked rate.
-# Output: docs/evidence/loadtest_<engine>/<rate>/... and loadtest_<engine>.csv
+# Output: evidence/loadtest_<engine>/<rate>/... and loadtest_<engine>.csv
 set -uo pipefail
 cd "$(dirname "$0")/.."
 export MSYS_NO_PATHCONV=1
 ENGINE=${ENGINE:-spark}; STEP_MIN=${STEP_MIN:-3}; MAXF=${MAXF:-1000}; POLL=${POLL:-5}
 DRAIN_MAX=${DRAIN_MAX:-600}; FS=${FS:-bind}
 TAG=$ENGINE; [ "$ENGINE" = simple ] && [ "$POLL" != 5 ] && TAG=${TAG}_poll$POLL; [ "$FS" = volume ] && TAG=${TAG}_volume
-ROOT=docs/evidence/loadtest_$TAG; mkdir -p "$ROOT"
-CSV=docs/evidence/loadtest_$TAG.csv
+ROOT=evidence/loadtest_$TAG; mkdir -p "$ROOT"
+CSV=evidence/loadtest_$TAG.csv
 if [ "$FS" = volume ]; then
   export LANDING_DIR=spark_landing          # compose: mount the named volume at /opt/kloudkart/landing
   IN=/opt/kloudkart/landing/in; ARCH=/opt/kloudkart/landing/archive   # same filesystem, archive not under the source
@@ -52,7 +52,7 @@ for R in "$@"; do
     for i in $(seq 1 60); do grep -q query_started checkpoints/logs/stream_v1.log && break; sleep 2; done
   else
     SETTINGS="poll=${POLL}s settle=1s max_files=$MAXF fs=$FS"
-    docker compose exec -d spark bash -c "python3 -u /opt/kloudkart/jobs/simple_ingester.py --poll $POLL --max-files $MAXF $SIMPLEFS >> /opt/kloudkart/checkpoints/logs/simple_v1.log 2>&1"
+    docker compose exec -d spark bash -c "python3 -u /opt/kloudkart/jobs/ingest/simple_ingester.py --poll $POLL --max-files $MAXF $SIMPLEFS >> /opt/kloudkart/checkpoints/logs/simple_v1.log 2>&1"
     sleep 3
   fi
   tools/sample_stats.sh "$D/stats.csv" $(( STEP_MIN*60 + DRAIN_MAX )) 5 &
@@ -74,7 +74,7 @@ for R in "$@"; do
     sleep 2
   done
   kill $STATS 2>/dev/null; wait $STATS 2>/dev/null
-  docker compose exec -T spark python3 /opt/kloudkart/jobs/reconcile.py --query $Q --grace 100000 $RECFS > "$D/reconcile.txt" 2>&1
+  docker compose exec -T spark python3 /opt/kloudkart/jobs/checks/reconcile.py --query $Q --grace 100000 $RECFS > "$D/reconcile.txt" 2>&1
   REC=$(tail -1 "$D/reconcile.txt" | sed 's/RESULT: //; s/,/;/g')
   docker compose exec -T db sh -c "psql -U \"\$POSTGRES_USER\" -d \"\$POSTGRES_DB\" -c \"\\copy (SELECT source_file, batch_id, landed_at, committed_at, latency_s, data_rows FROM file_ingest_log WHERE query_name='$Q' ORDER BY landed_at) TO STDOUT WITH CSV HEADER\"" > "$D/file_latency.csv"
   cp checkpoints/logs/${Q}.log "$D/engine.log" 2>/dev/null || true

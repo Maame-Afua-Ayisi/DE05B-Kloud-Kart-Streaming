@@ -21,7 +21,7 @@ Credentials come only from the environment (PGHOST, PGUSER, PGPASSWORD, ...):
 psycopg reads them itself. Nothing here prints or passes a password.
 
 Run (inside the spark container):
-    spark-submit /opt/kloudkart/jobs/stream_job.py --version v1
+    spark-submit /opt/kloudkart/jobs/ingest/stream_job.py --version v1
 """
 from __future__ import annotations
 
@@ -35,7 +35,7 @@ import urllib.parse
 
 os.environ["TZ"] = "UTC"
 time.tzset()
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "common"))   # jobs/common
 
 import psycopg  # noqa: E402  (OperationalError in the retry loop)
 from pyspark.sql import SparkSession, functions as F  # noqa: E402
