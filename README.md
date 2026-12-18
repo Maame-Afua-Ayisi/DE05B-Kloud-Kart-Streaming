@@ -10,14 +10,14 @@ Needs Docker (Desktop) and Python 3 on the host. On Windows, also Git for Window
 # 1. credentials: copy the template and fill in the two passwords yourself (never commit .env)
 cp .env.example .env
 
-# 2. everything, in order: containers -> wait for the database -> schema -> Spark ingester -> freshness alert -> status
+# 2. everything, in order: containers -> wait for the database -> schema -> Spark ingester -> freshness alert -> dashboard -> status
 python run_all.py up                    # add --engine python for the plain Python ingester (ADR-004)
 
 # 3. the feed
 python event_generator.py --cohort <your-cohort> --out ./landing
 
 # 4. proof: every event, quarantined line and scoreboard window checked against the files
-docker compose exec spark python3 /opt/kloudkart/jobs/checks/reconcile.py --wait-idle 120
+MSYS_NO_PATHCONV=1 docker compose exec spark python3 /opt/kloudkart/jobs/checks/reconcile.py --wait-idle 120   # Git Bash; in PowerShell drop the prefix
 ```
 
 Afterwards: `python run_all.py status` (health at a glance), `python run_all.py down` (stop the ingester, the alert and the dashboard; data kept), `python run_all.py down --containers` (stop the containers too; volumes kept). Freshness alerts arrive at http://localhost:8025. Live dashboard (read-only, this machine only): http://localhost:8050.
@@ -28,7 +28,7 @@ Afterwards: `python run_all.py status` (health at a glance), `python run_all.py 
 docker compose up -d --build                 # containers: PostgreSQL + Spark 4.1.3 (2 CPUs, 4 GB)
 bash scripts/apply_sql.sh                    # schema: every table and view, safe to repeat
 bash scripts/start_spark_ingester.sh v1      # the streaming job, detached; waits until it has really started
-#    the same by hand: docker compose exec spark spark-submit /opt/kloudkart/jobs/ingest/spark_ingester.py --version v1
+#    the same by hand: MSYS_NO_PATHCONV=1 docker compose exec spark spark-submit /opt/kloudkart/jobs/ingest/spark_ingester.py --version v1
 bash scripts/start_freshness_alert.sh        # freshness alert in its own container + Mailpit
 bash scripts/start_dashboard.sh              # read-only dashboard on http://localhost:8050 (127.0.0.1 only)
 bash scripts/status.sh                       # health at a glance
@@ -42,7 +42,7 @@ SELECT * FROM scoreboard_today ORDER BY window_start DESC LIMIT 20;   -- 1-minut
 SELECT * FROM daily_purchases;             -- Finance figure per UTC day, provisional/final
 ```
 
-**Windows:** the scripts set `MSYS_NO_PATHCONV=1`, because Git Bash otherwise rewrites `/opt/...` arguments into Windows paths. If port 4040 is taken, set `SPARK_UI_PORT` in `.env` (this machine uses 4042).
+**Windows:** Git Bash rewrites arguments starting with `/` (such as `/opt/...`) into Windows paths, so a hand-typed `docker compose exec … /opt/...` command fails with "file not found". The scripts and `run_all.py` set `MSYS_NO_PATHCONV=1` for you; for commands you type, use the prefix shown above or run `export MSYS_NO_PATHCONV=1` once per terminal. PowerShell doesn't need it. If port 4040 is taken, set `SPARK_UI_PORT` in `.env` (this machine uses 4042).
 
 ## Layout
 
