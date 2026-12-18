@@ -76,6 +76,7 @@ ul.alerts .when { color: var(--ink-2); font-size: 12px; white-space: nowrap; fon
       <div class="value"><span id="behind">-</span> <span class="unit">s</span></div>
       <div class="badge" id="state"></div>
       <div class="sub" id="behind-detail"></div>
+      <div class="sub" id="feed" style="margin-top:4px"></div>
     </div>
     <div class="card"><div class="label">Views today</div><div class="value" id="k-views">-</div></div>
     <div class="card"><div class="label">Cart adds today</div><div class="value" id="k-carts">-</div></div>
@@ -229,6 +230,13 @@ function render(d) {
     : `<span class="dot" style="background:var(--good)"></span><span style="color:var(--good-text)">&#10003; Fresh: within the ${target} s target</span>`;
   document.getElementById("behind-detail").textContent =
     `${fr.pending_files} file(s) waiting to load` + (fr.last_batch_at ? ` \u00B7 last batch ${hhmmss(new Date(fr.last_batch_at))} UTC` : "");
+
+  const feed = document.getElementById("feed"), since = fr.since_last_file_s;
+  const ago = s => s < 90 ? `${Math.round(s)} s ago` : s < 5400 ? `${Math.round(s / 60)} min ago` : `${(s / 3600).toFixed(1)} h ago`;
+  if (since == null) feed.innerHTML = `&#8505; No file has arrived yet`;
+  else if (since > fr.idle_after_s) feed.innerHTML =
+    `<span class="dot" style="background:var(--warning)"></span> &#8505; <b>Feed idle</b>: no new file for ${ago(since).replace(" ago", "")}, so the totals are not moving`;
+  else feed.textContent = `Feed flowing · last file ${ago(since)}`;
 
   const cats = d.categories || [];
   const sum = k => cats.reduce((a, c) => a + Number(c[k] || 0), 0);

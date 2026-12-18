@@ -24,7 +24,7 @@ storefront ──CSV files every ~3 s──▶ landing/            (host folder,
 | Job log | `checkpoints/logs/stream_v1.log`: one JSON line per batch (`batch_committed`) and per trigger (`progress`) |
 | Monitor log | `docker logs kloudkart_freshness` |
 | Alert inbox | http://localhost:8025 |
-| Live dashboard (read-only, this machine only) | http://localhost:8050: how far behind the numbers are, per-file delay against the 30 s line, purchases per minute, recent alert emails. Log: `docker logs kloudkart_dashboard` |
+| Live dashboard (read-only, this machine only) | http://localhost:8050: how far behind the numbers are, whether the feed is flowing ("Feed idle" after 60 s without a new file, `FEED_IDLE_S`; the FEED QUIET email waits 10 min, on purpose, so it doesn't page anyone over a short gap), per-file delay against the 30 s line, purchases per minute, recent alert emails. Log: `docker logs kloudkart_dashboard` |
 | Spark UI (only while the job runs) | http://localhost:4042 (host port 4042, not 4040: see `docs/machine.md`) |
 | Scoreboard for the analyst | `SELECT * FROM scoreboard_today_totals;` / `scoreboard_today` / `conversion_last_15min` / `daily_purchases` |
 

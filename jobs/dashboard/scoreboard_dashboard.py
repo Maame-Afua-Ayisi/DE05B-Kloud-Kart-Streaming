@@ -7,7 +7,8 @@ scoreboard_dashboard.py - a read-only, auto-refreshing page over the live scoreb
 Serves two things on one port:
   /           dashboard.html (static; draws itself from /api/data every 5 s)
   /api/data   one JSON snapshot: today's totals per category, how far behind the
-              numbers are (same measure as jobs/alerts/freshness_alert.py), the
+              numbers are (same measure as jobs/alerts/freshness_alert.py), how long
+              since the last file arrived ("feed idle" after FEED_IDLE_S), the
               last 30 minutes of per-file delay and purchases per minute, and the most
               recent alert emails from the Mailpit inbox.
 
@@ -30,6 +31,7 @@ LANDING = Path(os.environ.get("LANDING_DIR", "/opt/kloudkart/landing"))
 MAILPIT = os.environ.get("MAILPIT_API", "http://mailpit:8025")
 TARGET_S = float(os.environ.get("FRESHNESS_TARGET_S", "30"))
 PORT = int(os.environ.get("DASHBOARD_PORT", "8050"))
+IDLE_S = float(os.environ.get("FEED_IDLE_S", "60"))   # no new file for this long -> "feed idle" (feed normally sends one every 3 s)
 
 _conn = None
 
@@ -85,9 +87,16 @@ def snapshot():
         recent_worst = float(cur.fetchone()[0])
         cur.execute("SELECT max(committed_at) FROM batch_ledger")
         last_batch = cur.fetchone()[0]
+        # newest file to arrive: landing time the job recorded for loaded files (the archive
+        # re-stamps mtimes, so not the archive), or the mtime of a file still waiting in landing/
+        cur.execute("SELECT max(landed_at) FROM file_ingest_log")
+        last_landed = max([m for m in (cur.fetchone()[0], *pending) if m is not None], default=None)
         out["freshness"] = {"behind_s": round(max(oldest_pending, recent_worst), 1),
                             "pending_files": len(pending),
-                            "last_batch_at": last_batch.isoformat() if last_batch else None}
+                            "last_batch_at": last_batch.isoformat() if last_batch else None,
+                            "last_file_at": last_landed.isoformat() if last_landed else None,
+                            "since_last_file_s": round((t - last_landed).total_seconds(), 1) if last_landed else None,
+                            "idle_after_s": IDLE_S}
 
         out["file_delay"] = rows(cur, """
             SELECT committed_at AS t, round(latency_s::numeric, 1) AS delay_s, source_file AS file, query_name
