@@ -2,10 +2,10 @@
 """
 run_all.py - bring the whole Kloud Kart pipeline up, down, or report on it.
 
-    python run_all.py up                  # containers -> schema -> Spark ingester -> freshness alert -> status
+    python run_all.py up                  # containers -> schema -> Spark ingester -> freshness alert -> dashboard -> status
     python run_all.py up --engine python  # the same with the plain Python ingester (ADR-004)
     python run_all.py status [--engine python]
-    python run_all.py down                # stop the ingester and the freshness alert (data kept)
+    python run_all.py down                # stop the ingester, freshness alert and dashboard (data kept)
     python run_all.py down --containers   # ...and stop the containers too (volumes kept)
 
 It only orchestrates: each step calls `docker compose` or one of the rehearsed
@@ -101,16 +101,16 @@ def up(engine: str) -> None:
         raise StepFailed("No .env. Copy .env.example to .env and fill in the passwords yourself (never commit it).")
     other = "python" if engine == "spark" else "spark"
 
-    say("1/6 containers: docker compose up -d")
+    say("1/7 containers: docker compose up -d")
     run(["docker", "compose", "up", "-d"], hint="Is Docker Desktop running?")
 
-    say("2/6 waiting for the database to report healthy")
+    say("2/7 waiting for the database to report healthy")
     wait_db_healthy()
 
-    say("3/6 schema: scripts/apply_sql.sh (safe to repeat)")
+    say("3/7 schema: scripts/apply_sql.sh (safe to repeat)")
     script("scripts/apply_sql.sh", hint="See the SQL error above.")
 
-    say(f"4/6 ingester: {engine}")
+    say(f"4/7 ingester: {engine}")
     if running(ENGINES[other]["process"]):
         raise StepFailed(f"The {other} ingester is running. Run one engine at a time (runbook 2a): "
                          f"`python run_all.py down` first, or start with --engine {other}.")
@@ -119,10 +119,13 @@ def up(engine: str) -> None:
     else:
         script(*ENGINES[engine]["start"], hint="The start script printed the job's own error above.")
 
-    say("5/6 freshness alert (independent container) + Mailpit inbox at http://localhost:8025")
+    say("5/7 freshness alert (independent container) + Mailpit inbox at http://localhost:8025")
     script("scripts/start_freshness_alert.sh", hint="Check that the db container is up and .env has PGPASSWORD.")
 
-    say("6/6 status")
+    say("6/7 dashboard (read-only, this machine only) at http://localhost:8050")
+    script("scripts/start_dashboard.sh", check=False)
+
+    say("7/7 status")
     script("scripts/status.sh", ENGINES[engine]["status"], check=False)
     say("UP. Feed: python event_generator.py --cohort <your-cohort> --out ./landing   "
         "Proof: docker compose exec spark python3 /opt/kloudkart/jobs/checks/reconcile.py --wait-idle 120")
@@ -137,6 +140,8 @@ def down(containers: bool) -> None:
             say(f"    {name} ingester not running")
     say("stopping the freshness alert")
     run(["docker", "rm", "-f", "kloudkart_freshness"], check=False, capture=True)
+    say("stopping the dashboard")
+    run(["docker", "rm", "-f", "kloudkart_dashboard"], check=False, capture=True)
     if containers:
         say("stopping containers (volumes, checkpoints and landing files are kept)")
         run(["docker", "compose", "--profile", "alerts", "stop"])
@@ -151,7 +156,7 @@ def main() -> int:
     p_up.add_argument("--engine", choices=ENGINES, default="spark")
     p_st = sub.add_parser("status", help="health at a glance (scripts/status.sh)")
     p_st.add_argument("--engine", choices=ENGINES, default="spark")
-    p_dn = sub.add_parser("down", help="stop the ingester and the freshness alert")
+    p_dn = sub.add_parser("down", help="stop the ingester, freshness alert and dashboard")
     p_dn.add_argument("--containers", action="store_true", help="also stop the containers (data kept)")
     a = ap.parse_args()
     try:

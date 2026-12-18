@@ -20,7 +20,7 @@ python event_generator.py --cohort <your-cohort> --out ./landing
 docker compose exec spark python3 /opt/kloudkart/jobs/checks/reconcile.py --wait-idle 120
 ```
 
-Afterwards: `python run_all.py status` (health at a glance), `python run_all.py down` (stop the ingester and the alert; data kept), `python run_all.py down --containers` (stop the containers too; volumes kept). Freshness alerts arrive at http://localhost:8025.
+Afterwards: `python run_all.py status` (health at a glance), `python run_all.py down` (stop the ingester, the alert and the dashboard; data kept), `python run_all.py down --containers` (stop the containers too; volumes kept). Freshness alerts arrive at http://localhost:8025. Live dashboard (read-only, this machine only): http://localhost:8050.
 
 **What `run_all.py up` runs, step by step** (each step works on its own, for example to recover a single piece; runbook section 2):
 
@@ -30,6 +30,7 @@ bash scripts/apply_sql.sh                    # schema: every table and view, saf
 bash scripts/start_spark_ingester.sh v1      # the streaming job, detached; waits until it has really started
 #    the same by hand: docker compose exec spark spark-submit /opt/kloudkart/jobs/ingest/spark_ingester.py --version v1
 bash scripts/start_freshness_alert.sh        # freshness alert in its own container + Mailpit
+bash scripts/start_dashboard.sh              # read-only dashboard on http://localhost:8050 (127.0.0.1 only)
 bash scripts/status.sh                       # health at a glance
 ```
 
@@ -51,6 +52,7 @@ SELECT * FROM daily_purchases;             -- Finance figure per UTC day, provis
 | `jobs/core/` | shared rules | `parsing.py` (cleaning and quarantine rules, in Python and as the Spark mirror), `batch_writer.py` (one transaction per batch), `scoreboard.py` (recompute touched windows) |
 | `jobs/ingest/` | the two engines | `spark_ingester.py` (Spark Structured Streaming); `python_ingester.py` (plain Python, **recommended in ADR-004**, start with `scripts/start_python_ingester.sh`) |
 | `jobs/alerts/` | watching | `freshness_alert.py` (numbers stale); `conversion_alert.py` (the improvement: carts not converting) |
+| `jobs/dashboard/` | showing | `scoreboard_dashboard.py` + `dashboard.html`: read-only live page (today's totals, how far behind, per-file delay, purchases per minute, recent alert emails) |
 | `jobs/checks/` | proof | `reconcile.py`: independent check of the database against the files (`--repair`) |
 | `jobs/measure/` | measurement | `folder_listing_cost.py`: folder-listing cost (load test report) |
 | `sql/` | schema | tables and views, applied in order by `scripts/apply_sql.sh` |

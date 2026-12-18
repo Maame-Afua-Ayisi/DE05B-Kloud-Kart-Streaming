@@ -16,6 +16,7 @@ storefront ──CSV files every ~3 s──▶ landing/            (host folder,
                                          batch_ledger, file_ingest_log, views (scoreboard_today …)
                                         │
              kloudkart_freshness container: freshness_alert.py, every 15 s → email to Mailpit (http://localhost:8025)
+             kloudkart_dashboard container: read-only page over the views + inbox (http://localhost:8050)
 ```
 
 | Thing | Where |
@@ -23,6 +24,7 @@ storefront ──CSV files every ~3 s──▶ landing/            (host folder,
 | Job log | `checkpoints/logs/stream_v1.log`: one JSON line per batch (`batch_committed`) and per trigger (`progress`) |
 | Monitor log | `docker logs kloudkart_freshness` |
 | Alert inbox | http://localhost:8025 |
+| Live dashboard (read-only, this machine only) | http://localhost:8050: how far behind the numbers are, per-file delay against the 30 s line, purchases per minute, recent alert emails. Log: `docker logs kloudkart_dashboard` |
 | Spark UI (only while the job runs) | http://localhost:4042 (host port 4042, not 4040: see `docs/machine.md`) |
 | Scoreboard for the analyst | `SELECT * FROM scoreboard_today_totals;` / `scoreboard_today` / `conversion_last_15min` / `daily_purchases` |
 
@@ -35,6 +37,7 @@ docker compose up -d --build          # db + spark containers
 bash scripts/apply_sql.sh             # safe to repeat: creates anything missing
 bash scripts/start_spark_ingester.sh v1          # the streaming job, detached
 bash scripts/start_freshness_alert.sh         # Mailpit + freshness monitor
+bash scripts/start_dashboard.sh               # optional: read-only dashboard, http://localhost:8050
 bash scripts/status.sh                # check it (section 3)
 ```
 
