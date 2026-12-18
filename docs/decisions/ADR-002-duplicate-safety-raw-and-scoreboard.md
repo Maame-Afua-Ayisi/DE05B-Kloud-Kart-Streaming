@@ -97,3 +97,5 @@ All four happen in **one** PostgreSQL transaction per micro-batch (ADR-001).
 | Late event from yesterday | inserted once | its old window recomputed | reconcile window-by-window PASS |
 | Manual damage to the scoreboard | n/a | `reconcile.py --repair` rebuilds | sabotage test |
 | Change of scoreboard definition (Drill 2) | untouched | new table backfilled from raw | runbook Drill 2 |
+| **Tripling, with a flash sale on top** (64.9 events/s) | **yes**: the key is per event, so volume doesn't change the rule | **yes**: more windows recomputed per batch, same result | measured: every load-test step up to 1,000 events/s reconciled 13/13 ([loadtest_results.md](../loadtest_results.md)) |
+| **A swap to a queue** | **yes**: a queue redelivers messages after a restart, which is the same as a re-sent file; the event-id key absorbs it, and a replay onto the topic is the same as today's re-upload | **yes**: still recounted from stored events | **reasoned, not built** (queue stretch not done); `reconcile.py` would need to read the topic instead of the files to prove it |

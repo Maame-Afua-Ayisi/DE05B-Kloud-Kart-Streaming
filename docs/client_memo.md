@@ -2,36 +2,36 @@
 
 **From:** Pipeline engineer, Kloud Kart live shopper activity trial
 **Date:** 18 December 2026
-**Subject:** Live shopper numbers: what works, what it proves, and what I recommend before the fashion sale
+**Subject:** Live shopper numbers: results, and what to do before the fashion sale
 
 ## What I found
 
-The shopper feed is messier than it looks. Counted naively, last month's kind of re-upload would have reported **51% more purchases than really happened**. Prices sent in pesewas would have inflated revenue by **170%**, and different spellings of "purchase" would have hidden **almost half** of all purchases. Every one of these is now caught, counted and kept aside for checking, not silently dropped.
+Counted naively, the feed would mislead you: a re-upload like last month's adds **51% phantom purchases**, prices sent in pesewas inflate revenue by **170%**, and other spellings of "purchase" hide **almost half** of purchases. All are now caught; bad rows are kept aside for checking, never silently dropped.
 
-**You asked for a plain yes or no on re-uploads. Yes: a re-upload cannot double-count, in the stored events or in the scoreboard.** Every shopper event carries its own reference number, and the system keeps only the first copy of each. The scoreboard is recounted from those stored events, never added to. When I re-sent 200 files, the number of new events was zero.
+**Re-uploads: yes, you are safe. A re-upload cannot double-count, in the stored events or in the scoreboard.** Each event has its own reference number and only the first copy is kept; the scoreboard is recounted from those events. Re-sending 200 files added zero.
 
 ## What I built
 
-| What you asked for | Status | Evidence |
-|---|---|---|
-| Numbers under 30 seconds old | **Met.** Normal day: 95% of files ready within 11 s, slowest 23 s. Flash sale: 95% within 8 s. None over 30 s. | latency report |
-| A day's purchases exact, nothing counted twice | **Met against the feed.** Every test run matched a recount of the feed exactly. A day is final at 07:00 two days later, once very late purchases are in. | data findings, decisions 002–003 |
-| Survives files out of order, re-sent or half-written | **Met.** Includes the system being shut down mid-save: it restarted and every count was still exact. | post-mortem, runbook |
-| Live per-category scoreboard, every minute | **Met.** Readable by your analyst at any time. | decision 002 |
-| Hear about stale numbers from the system | **Met.** An email reached on-call 45 seconds after I stopped the system, plus an "all clear" when it recovered. | decision 005 |
-| Is the system the right size? | **The simpler design is enough.** See below. | load test, decision 004 |
-| Extra: warn when carts fill but nobody buys | **Built and demonstrated.** In a simulated stalled sale, the promotions team got an email 3 minutes after shoppers stopped buying, and an "all clear" when buying resumed. No false alarms. | improvement |
+| You asked for | Status |
+|---|---|
+| Numbers under 30 seconds old | **Met.** 95% within 11 s (sale: 8 s); slowest 23 s. |
+| A day's purchases exact, nothing twice | **Met** against a full recount, every test. Final at 07:00 two days later. |
+| Survives late, re-sent or half-written files, and crashes | **Met.** After every forced crash, counts were still exact. |
+| Per-category scoreboard, by minute | **Met.** Your analyst can read it any time. |
+| Hear about stale numbers | **Met.** On-call emailed 45 s after a stop, then "all clear". |
+| Is the system the right size? | **Smaller is enough.** See recommendation 1. |
+| Extra: warn when carts fill but nobody buys | **Built.** Emailed 3 minutes after buying stalled in a test sale; no false alarms. |
 
 ## What I recommend
 
-1. **Run the simpler, lighter version of the system.** I built and measured both. The heavier "big data" engine is not needed: Kloud Kart's busiest expected moment, a flash sale after a year of tripled growth, is about 65 shopper events a second. The simple version stayed under 30 seconds up to **1,000 a second**, 15 times that peak, using a small fraction of the machine. Both give the same numbers and the same protection against double counting.
-2. **Keep incoming files on the server's own disk**, not in a folder shared in from a desktop PC. On the shared folder, finding new files was about four times slower.
-3. **Agree the "day is final at 07:00 two days later" rule with Finance** before they compare totals.
-4. **Turn on the "carts filling, nobody buying" warning for every promotion**, starting with the fashion sale.
+1. **Run the simpler, lighter version.** I built and measured both. Your busiest expected moment (a flash sale after a year of tripled growth) is about 65 events a second; the simple version stays under 30 seconds up to **1,000 a second**, with the same numbers and the same protection.
+2. **Keep incoming files on the server's own disk**, not a folder shared from a desktop PC (4× slower).
+3. **Agree the "final at 07:00 two days later" rule with Finance** before they compare totals.
+4. **Use the "carts filling, nobody buying" warning for every promotion**, from the fashion sale on.
 
 ## What I could not stand behind
 
-- **Matching Finance's own books.** I proved the numbers match the feed exactly, but I have not seen Finance's records.
-- **The real feed.** All tests used the web team's simulator. The real feed may have problems the simulator doesn't.
-- **Long busy periods.** High-volume tests lasted 3 minutes each, and the 20-minute normal test slowed down in its second half for a reason I could not pin down. Before the fashion sale, run a test as long as the sale.
-- **The surprise drills.** I rehearsed both drills myself. The instructor's unannounced drills are still to come.
+- **Finance's own books.** The numbers match the feed exactly; I have not seen Finance's records.
+- **The real feed.** All tests used a simulator; the real feed may have other problems.
+- **Long busy periods.** High-volume tests lasted 3 minutes, and one 20-minute test slowed for a reason I could not pin down. Before the sale, test for as long as the sale.
+- **The surprise drills.** I rehearsed both recovery drills; the unannounced ones are to come.

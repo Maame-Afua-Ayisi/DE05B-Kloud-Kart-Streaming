@@ -95,8 +95,21 @@ Re-sent ids whose original was quarantined, which the rules would insert as new 
 
 Ranked by danger to revenue and to Finance's exact daily purchase match.
 
+**By category** (what kind of problem, so a reader can see the pattern; ranking by risk is below):
+
+| Category | What it means | Findings |
+|---|---|---|
+| Duplication | The same event arrives more than once | F-01 (Critical); F-14 (test environment only) |
+| Units and formats | Right information, written in a different unit or format | F-02 (Critical), F-06 (High) |
+| Inconsistent labels | One thing spelled several ways | F-03 (Critical), F-10, F-12 (Low) |
+| Delivery and timing | When and how files and events arrive | F-04, F-05 (High) |
+| Invalid or missing values | A value that can't be true, or is absent | F-07, F-08 (Medium), F-13 (Low) |
+| File structure | The shape of a file or row | F-09 (Medium) |
+| Reference data | A value outside the known catalogue | F-11 (Low) |
+
 ### F-01: Duplicate events (replayed files, re-sent ids, exact copies) — Severity: Critical
 
+- **Category:** Duplication
 - **What it is:** Three kinds of duplicate, all with an `event_id` already seen:
   1. **Exact copies** inside a batch. 22% of batches get 1–4.
   2. **Re-sent ids.** An `event_id` emitted at least 200 events earlier is attached to a copy of a current row and lands in a later file. 14% of batches get 1–3.
@@ -118,6 +131,7 @@ Ranked by danger to revenue and to Finance's exact daily purchase match.
 
 ### F-02: Prices in pesewas (`currency = GHp`) — Severity: Critical
 
+- **Category:** Units and formats
 - **What it is:** About 1.1% of rows give `unit_price` as integer pesewas with `currency = GHp`.
 - **How I detected it:** Each product has exactly one GHS price across all rows (26/26 products). For **355/355** checkable GHp rows, value ÷ 100 equals that price exactly.
 - **Scale:** 362 rows (1.14%), 11 of them purchases.
@@ -127,6 +141,7 @@ Ranked by danger to revenue and to Finance's exact daily purchase match.
 
 ### F-03: Event types in 11 spellings — Severity: Critical
 
+- **Category:** Inconsistent labels
 - **What it is:** `view` / `View` / `PAGE_VIEW` / `product_view`; `add_to_cart` / `cart_add` / `AddToCart`; `purchase` / `Purchase` / `PURCHASE` / `checkout`.
 - **How I detected it:** Distinct-value count of `event_type`: `view` 13,165, `product_view` 4,506, `View` 4,488, `PAGE_VIEW` 4,454, `add_to_cart` 2,431, `cart_add` 881, `AddToCart` 806, `purchase` 468, `PURCHASE` 154, `Purchase` 141, `checkout` 131.
 - **Scale:** 15,561 rows (49.2%) aren't one of the three canonical spellings.
@@ -137,6 +152,7 @@ Ranked by danger to revenue and to Finance's exact daily purchase match.
 
 ### F-04: Files readable before they are fully written — Severity: High
 
+- **Category:** Delivery and timing
 - **What it is:** About 2% of files are written straight to their final name with `copyfile` instead of an atomic rename. A reader can list them half-written. The other 98% use a hidden `.partial` temp file, which Spark ignores because of the leading dot.
 - **How I detected it:** I read the generator code, then polled the folder **636 times a second** during a 1,500-file run.
 - **Scale:**
@@ -151,6 +167,7 @@ Ranked by danger to revenue and to Finance's exact daily purchase match.
 
 ### F-05: Late events, up to 30 hours — Severity: High
 
+- **Category:** Delivery and timing
 - **What it is:** Event time is well before landing time.
   - About 3% of events are 2–24 minutes late.
   - About 0.4% are 2–30 **hours** late, so they cross midnight.
@@ -178,6 +195,7 @@ Ranked by danger to revenue and to Finance's exact daily purchase match.
 
 ### F-06: Four timestamp formats, plus invalid timestamps — Severity: High
 
+- **Category:** Units and formats
 - **What it is:**
 
   | Format | Rows |
@@ -204,6 +222,7 @@ Ranked by danger to revenue and to Finance's exact daily purchase match.
 
 ### F-07: Purchase with quantity 0, −1 or −2 — Severity: Medium
 
+- **Category:** Invalid or missing values
 - **What it is:** Quantity is replaced with 0, −1 or −2 on about 0.5% of rows of **every** type.
 - **How I detected it:** Quantity distribution by event type: views 145 of 26,602 (0.55%), carts 22 of 4,118 (0.53%), purchases 8 of 894 (0.89%).
 - **Scale:** 175 rows (0.55%), 8 of them purchases.
@@ -215,6 +234,7 @@ Ranked by danger to revenue and to Finance's exact daily purchase match.
 
 ### F-08: Unparseable prices — Severity: Medium
 
+- **Category:** Invalid or missing values
 - **What it is:** `unit_price` is `""`, `N/A`, `null`, `GHS 240.00` or `1,240.00`.
 - **How I detected it:** Price pattern check. Then I compared the "repairable-looking" values against each product's one true price.
 - **Scale:** 200 rows (0.63%), 7 of them purchases.
@@ -228,6 +248,7 @@ Ranked by danger to revenue and to Finance's exact daily purchase match.
 
 ### F-09: File structure: no header, extra column, truncated rows — Severity: Medium
 
+- **Category:** File structure
 - **What it is:**
   1. Some files have no header row.
   2. Some have a 13th column, `ab_variant`.
@@ -249,6 +270,7 @@ Ranked by danger to revenue and to Finance's exact daily purchase match.
 
 ### F-10: Category spelling — Severity: Low
 
+- **Category:** Inconsistent labels
 - **What it is:** `phones & accessories` (37), `Phones and accessories` (33), `fashion` (32), `Groceries ` with a trailing space (29), `PHONES AND ACCESSORIES` (26).
 - **How I detected it:** Distinct values of `category`.
 - **Scale:** 157 rows (0.50%).
@@ -258,6 +280,7 @@ Ranked by danger to revenue and to Finance's exact daily purchase match.
 
 ### F-11: `product_id` blank or outside the catalogue — Severity: Low
 
+- **Category:** Reference data
 - **What it is:** `product_id` is blank, or 50000–59999. The catalogue is 9001–9026.
 - **How I detected it:** Range check on `product_id`.
 - **Scale:** Blank 126 (0.40%); out of range 97 (0.31%).
@@ -267,6 +290,7 @@ Ranked by danger to revenue and to Finance's exact daily purchase match.
 
 ### F-12: City with `", Greater Accra"` suffix — Severity: Low
 
+- **Category:** Inconsistent labels
 - **What it is:** The suffix is appended to **any** city, including `Lagos, Greater Accra` (8 rows), so it's junk, not a region.
 - **How I detected it:** Distinct values of `city`.
 - **Scale:** 72 rows (0.23%).
@@ -276,6 +300,7 @@ Ranked by danger to revenue and to Finance's exact daily purchase match.
 
 ### F-13: Blank `session_id` — Severity: Low
 
+- **Category:** Invalid or missing values
 - **What it is:** Empty session id.
 - **How I detected it:** Null count.
 - **Scale:** 127 rows (0.40%).
@@ -285,6 +310,7 @@ Ranked by danger to revenue and to Finance's exact daily purchase match.
 
 ### F-14: The simulator re-uses event ids across runs of the same cohort — Severity: High for testing, none in production
 
+- **Category:** Duplication (test environment only)
 - **What it is:** The cohort name is the generator's only random seed.
 - **How I detected it:**
   - Two 3-batch runs of `cohort_1`: **263 of 263** ids identical, with different timestamps.

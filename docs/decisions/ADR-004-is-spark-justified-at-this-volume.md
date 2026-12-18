@@ -105,4 +105,5 @@ The Spark job stays in the repo, tested and able to take over on the same tables
 - **A backlog after an outage:** the plain ingester drained a 120-file backlog in 11 s at 1,000 events/s.
 - **The re-upload of an afternoon's files:** handled by the same event-ID key as Spark; see ADR-002.
 - **Moving landing to a Docker volume:** that only helps both designs. The listing measurement shows the plain directory scan getting 30× faster.
+- **A swap to a queue: Spark would need less change than the plain ingester. Reasoned, not built.** Spark reads a topic by changing its source and keeps its position in its checkpoint; the plain ingester would need a consumer written for it and would track position itself (the queue's consumer group). Neither is needed at today's volume (see Alternative C), so this doesn't change the verdict; it is the main thing Spark would buy later.
 - **It does not survive sustained volumes above about 1,000 events/s on this machine.** There the shared database writer becomes the limit for *both* designs (database CPU peaked at 273%). The next step would be smaller batches and a cheaper scoreboard refresh, not Spark.

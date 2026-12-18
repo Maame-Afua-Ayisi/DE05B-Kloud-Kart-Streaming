@@ -88,3 +88,5 @@ Two things depend on lateness:
 - **A whole-afternoon replay arriving the next day:** no new rows, no window changes.
 - **An event after the day is final:** stored, the window corrected, and listed in `late_corrections`.
 - **A change to the scoreboard grouping or window (Drill 2):** no Spark state to migrate; backfill from raw.
+- **Tripling, with a flash sale on top (64.9 events/s): yes, measured.** There is no watermark and no state held in memory, so more volume doesn't grow anything that has to be kept; a late event just recomputes its own window. The load-test feed carries the same late events, and every step reconciled 13/13, window by window ([loadtest_results.md](../loadtest_results.md)).
+- **A swap to a queue: yes. Reasoned, not built.** The rule is about the event's own time and the day it belongs to (final at D+2 07:00 UTC), not about files, so it doesn't change. A late event simply arrives as a later message. One thing to check on the day: the queue must keep messages longer than the job could be down, or a long outage loses events that a folder would have kept.
