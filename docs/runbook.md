@@ -2,6 +2,8 @@
 
 For the on-call data engineer. You don't need to have seen the code. Every command runs from the repo root on the host, in **Git Bash** (Windows) or any bash shell. Nothing here asks you to type or print a credential: the scripts read `.env`, which you never open in front of anyone.
 
+> **First, in every new Git Bash terminal:** `export MSYS_NO_PATHCONV=1`. Git Bash otherwise rewrites any argument starting with `/` (such as `/opt/kloudkart/...`) into a Windows path, and the `docker compose exec` commands below fail with a confusing "file not found". The commands below also carry the prefix themselves, so each works on its own. The `scripts/*.sh` set it for you. PowerShell doesn't need it: drop the `MSYS_NO_PATHCONV=1` prefix there. Found in a cold-read practice drill, 2026-12-18.
+
 ## 1. What is running
 
 ```
@@ -61,7 +63,7 @@ It writes the same tables, with the same duplicate protection, as the streaming 
 bash scripts/stop_spark_ingester.sh                        # stop the streaming job first
 bash scripts/start_python_ingester.sh                      # prints "started simple_v1" or FAILED + log tail
 bash scripts/stop_python_ingester.sh                       # stop it
-docker compose exec spark python3 /opt/kloudkart/jobs/checks/reconcile.py --query simple_v1 --wait-idle 120
+MSYS_NO_PATHCONV=1 docker compose exec spark python3 /opt/kloudkart/jobs/checks/reconcile.py --query simple_v1 --wait-idle 120
 ```
 
 - **It has no checkpoint.** "What's done" is the `file_ingest_log` table, read at start-up, so there is nothing to delete.
@@ -97,7 +99,7 @@ The email subject is `[Kloud Kart] FIRING: shopper numbers stale (N s > 30 s)`.
    - `tail -5 checkpoints/logs/stream_v1.log`. Note the last error line for the post-mortem.
    - `bash scripts/start_spark_ingester.sh v1`.
    - Within about 1 minute the backlog drains: watch `pending` fall to 0 in `status.sh`.
-   - Then `docker compose exec spark python3 /opt/kloudkart/jobs/checks/reconcile.py --wait-idle 120`, which must end `RESULT: PASS`.
+   - Then `MSYS_NO_PATHCONV=1 docker compose exec spark python3 /opt/kloudkart/jobs/checks/reconcile.py --wait-idle 120`, which must end `RESULT: PASS`.
 4. **Job running but stuck** (no `batch_committed` for more than 1 minute while files are pending):
    - **Database reachable?** `docker compose ps`: db must be `healthy`. If not: `docker compose up -d db`. The job retries 5 times, then stops. Go to step 3.
    - **CPU or memory pinned?** `docker stats --no-stream`. If spark sits at 200% CPU and the ledger shows huge batches, it's a backlog: it drains by itself. Watch for 5 minutes.
@@ -122,7 +124,7 @@ Either way: nothing lost, nothing counted twice.
 2. **Don't touch the checkpoint folder.** Don't delete or edit anything in `checkpoints/stream_v1/`.
 3. `bash scripts/start_spark_ingester.sh v1`.
 4. Wait for `query_started`, then for the first `batch_committed` or `batch_skipped_already_committed` with the in-flight batch id: `grep '"batch_id": 812' checkpoints/logs/stream_v1.log`.
-5. Prove it: `docker compose exec spark python3 /opt/kloudkart/jobs/checks/reconcile.py --wait-idle 120`. It must print `RESULT: PASS (13/13 checks)`. Save the output: `... > evidence/drill1_live_reconcile.txt`.
+5. Prove it: `MSYS_NO_PATHCONV=1 docker compose exec spark python3 /opt/kloudkart/jobs/checks/reconcile.py --wait-idle 120`. It must print `RESULT: PASS (13/13 checks)`. Save the output: `... > evidence/drill1_live_reconcile.txt`.
 6. Record kill time, detection time (the alert email time) and recovery time for `postmortem.md`.
 
 **If the whole spark container was killed or restarted** (`docker ps` shows it `Exited`, or `status.sh` can't reach it): run `docker compose up -d spark` first, then steps 1–6. The checkpoint and logs live on your disk, so nothing in them is lost. The freshness monitor runs outside the spark service and keeps alerting meanwhile; check it with `docker ps | grep kloudkart_freshness`. Rehearsed: `scripts/drill1_kill_spark_container.sh`, 13/13, alert fired 45 s after the kill.
@@ -158,7 +160,7 @@ It does, with a timestamp per step in `evidence/drill2_v2_<time>/steps.log`:
 - Nothing is lost. v1 is stopped, its checkpoint is archived, and the new table is backfilled. Files simply wait in `landing/`, and the freshness alert will fire within about a minute.
 - Read the last lines it printed (usually a typo in the spec, or a missing table) and fix it.
 - Re-run only step 5 by hand: `bash scripts/start_spark_ingester.sh v2 --scoreboards "v1,<your spec>"`.
-- Then reconcile: `docker compose exec spark python3 /opt/kloudkart/jobs/checks/reconcile.py --query stream_v1,stream_v2 --scoreboards "v1,<your spec>" --wait-idle 120`.
+- Then reconcile: `MSYS_NO_PATHCONV=1 docker compose exec spark python3 /opt/kloudkart/jobs/checks/reconcile.py --query stream_v1,stream_v2 --scoreboards "v1,<your spec>" --wait-idle 120`.
 
 This happened in rehearsal on 2026-12-17: a spec containing a space was split by the start script (since fixed). v2 started 7 minutes late, caught up 43 files in its first batch, and reconcile passed 17/17 (`evidence/drill2_v2_*/steps.log`).
 
@@ -177,7 +179,7 @@ This happened in rehearsal on 2026-12-17: a spec containing a space was split by
 2. `mv checkpoints/archive/stream_v1_<time> checkpoints/stream_v1`
 3. `bash scripts/start_spark_ingester.sh v1`
 
-v1 resumes where it stopped. Files processed only by v2 are already in `raw_events`, and v1 doesn't re-list archived files, so the v1 scoreboard needs `docker compose exec spark python3 /opt/kloudkart/jobs/checks/reconcile.py --repair` to pick up their windows.
+v1 resumes where it stopped. Files processed only by v2 are already in `raw_events`, and v1 doesn't re-list archived files, so the v1 scoreboard needs `MSYS_NO_PATHCONV=1 docker compose exec spark python3 /opt/kloudkart/jobs/checks/reconcile.py --repair` to pick up their windows.
 
 ## 7. Checkpoints: when is it safe to delete one?
 
@@ -196,7 +198,7 @@ Losing a checkpoint can never double-count, because duplicates are stopped by th
 ## 8. Reconciliation: proof the numbers are right
 
 ```bash
-docker compose exec spark python3 /opt/kloudkart/jobs/checks/reconcile.py --wait-idle 120
+MSYS_NO_PATHCONV=1 docker compose exec spark python3 /opt/kloudkart/jobs/checks/reconcile.py --wait-idle 120
 ```
 
 It re-reads every landed file (landing + archive) with the shared rules and compares, field by field and window by window, with PostgreSQL. Each line is `PASS` or `FAIL`, and the last line is `RESULT: PASS (n/n checks)`.
@@ -216,5 +218,5 @@ It re-reads every landed file (landing + archive) with the shared rules and comp
 
 - **Restarting the event generator into a live pipeline** with the same cohort re-sends old event ids (simulator behaviour, data_findings F-14). The new rows are dropped as duplicates and the scoreboard looks frozen. For tests, reset first: `scripts/reset_test_env.sh --yes`.
 - **Re-upload test (`--replay`)**: processed files live in `checkpoints/landing_archive/opt/kloudkart/landing/` (Spark keeps the full source path), so replay from there: `python event_generator.py --replay checkpoints/landing_archive/opt/kloudkart/landing --out landing`.
-- **Git Bash on Windows** rewrites arguments that start with `/` into Windows paths. The scripts set `MSYS_NO_PATHCONV=1`. Do the same for hand-typed `docker compose exec … /opt/...` commands: `export MSYS_NO_PATHCONV=1`.
+- **Git Bash on Windows** rewrites arguments that start with `/` into Windows paths. The scripts set `MSYS_NO_PATHCONV=1`; the commands in this runbook carry it as a prefix. For anything else you type by hand, run `export MSYS_NO_PATHCONV=1` once per terminal (see the note at the top).
 - **Port 4040** belongs to another lab's container on this machine; this Spark UI is on **4042**.
