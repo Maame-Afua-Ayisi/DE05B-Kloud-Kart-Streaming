@@ -12,12 +12,14 @@ upserted. So it is:
 A new aggregation (Drill 2) is a new SPECS entry with its own table, never an
 in-place change of an existing one.
 """
+
 from __future__ import annotations
 
 SPECS = {
     # v1: 1-minute event-time windows per category
     "v1": {"table": "scoreboard_minute", "window": "1 minute", "dims": []},
 }
+
 
 # Drill 2: a new definition can be given on the command line without editing
 # this file:  "<table>:<window>:<dim>+<dim>"  e.g. "scoreboard_5min:5 minutes:"
@@ -28,7 +30,9 @@ def get(spec: str) -> dict:
     try:
         table, window, dims = spec.split(":")
     except ValueError:
-        raise SystemExit(f"unknown scoreboard {spec!r}: use a name from {sorted(SPECS)} or table:window:dim+dim")
+        raise SystemExit(
+            f"unknown scoreboard {spec!r}: use a name from {sorted(SPECS)} or table:window:dim+dim"
+        ) from None
     dims = [d for d in dims.split("+") if d]
     bad = [d for d in dims if d not in DIM_EXPR]
     n, unit = window.split()
@@ -62,7 +66,7 @@ def ddl(spec) -> str:
     dims = spec["dims"]
     dim_cols = "".join(f"    {d} text NOT NULL,\n" for d in dims)
     pk = ", ".join(["category", "window_start"] + dims)
-    return f"""CREATE TABLE IF NOT EXISTS {spec['table']} (
+    return f"""CREATE TABLE IF NOT EXISTS {spec["table"]} (
     category        text        NOT NULL,
     window_start    timestamptz NOT NULL,
 {dim_cols}    views           integer     NOT NULL,
@@ -80,17 +84,19 @@ def _upsert_sql(spec, touched_sql: str) -> str:
     dcols = "".join(f", {d}" for d in dims)
     t_dims = "".join(f", t.{d}" for d in dims)
     join_dims = "".join(f" AND {DIM_EXPR[d].replace(d, 'r.' + d, 1)} = t.{d}" for d in dims)
-    sets = ", ".join(f"{c} = EXCLUDED.{c}" for c in
-                     ("views", "add_to_carts", "purchases", "units", "revenue_ghs", "updated_at"))
+    sets = ", ".join(
+        f"{c} = EXCLUDED.{c}"
+        for c in ("views", "add_to_carts", "purchases", "units", "revenue_ghs", "updated_at")
+    )
     return f"""
 WITH touched AS ({touched_sql})
-INSERT INTO {spec['table']} (category, window_start{dcols}, views, add_to_carts, purchases,
+INSERT INTO {spec["table"]} (category, window_start{dcols}, views, add_to_carts, purchases,
                              units, revenue_ghs, updated_at)
 SELECT t.category, t.w{t_dims}, {_MEASURES}, clock_timestamp()
 FROM touched t
 JOIN raw_events r
   ON r.category = t.category
- AND r.event_time >= t.w AND r.event_time < t.w + interval '{spec['window']}'{join_dims}
+ AND r.event_time >= t.w AND r.event_time < t.w + interval '{spec["window"]}'{join_dims}
 GROUP BY t.category, t.w{t_dims}
 ON CONFLICT (category, window_start{dcols}) DO UPDATE SET {sets}"""
 

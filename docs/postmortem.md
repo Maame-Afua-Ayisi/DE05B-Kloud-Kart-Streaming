@@ -67,7 +67,7 @@ Anyone watching during those minutes saw numbers stuck at 13:46. There was no "d
 1. **The start script launched the job and reported success without checking that it stayed up.** The job runs detached, so a crash in its first seconds is visible only in its log file.
 2. **The script turned one argument into two.** The new scoreboard's spec contains a space (`5 minutes`). Every earlier test used specs without spaces, so this path had never been exercised.
 3. **The procedure stops the old version before proving the new one can start.** Checkpoints are separate, so the old version could have kept running until the new one had committed a batch.
-4. **The drill script waited 2 minutes for a start line and then printed "started" whether or not it found one.** It has since been fixed to stop with an error. That check still searches the whole log file, not just lines written after this launch, so an earlier run's start line could fool it. Action 4 covers this.
+4. **The drill script waited 2 minutes for a start line and then printed "started" whether or not it found one.** It has since been fixed to stop with an error, and to look only at log lines written after this launch, so an earlier run's start line can no longer fool it (action 4).
 5. **The alert's state lives only in the monitor's memory.** Restarting it mid-incident dropped the open alert, so on-call never got the "all clear".
 6. **A latent issue found while reviewing:** the monitor counted only files committed by the *old* version. After a successful switch it would have reported the new version's work as missing, a false alarm. This was fixed during the incident window.
 
@@ -86,7 +86,7 @@ Anyone watching during those minutes saw numbers stuck at 13:46. There was no "d
 | 1 | Start script keeps each argument whole (`printf %q`) and passes nothing when there are no extras | Pipeline engineer | **Done**, 2026-12-17 (commit `f12a5ee`) |
 | 2 | Drill 2 script stops with "5 FAILED" and the last log lines if the new version does not start | Pipeline engineer | **Done**, 2026-12-17 |
 | 3 | Monitor and status count a file as loaded if *any* version committed it | Pipeline engineer | **Done**, 2026-12-17 |
-| 4 | Start script waits for this launch's own start line (or the process exiting) and exits non-zero with the log tail on failure | Pipeline engineer | Open: scheduled after the load test, which calls this script |
+| 4 | Start script waits for this launch's own start line (or the process exiting) and exits non-zero with the log tail on failure | Pipeline engineer | **Done**, 2026-12-18 (commit `d17b37b`) |
 | 5 | Monitor writes its alert state to disk and, on restart, resumes an open alert so it can still send "resolved" | Pipeline engineer | Open |
 | 6 | Drill 2 procedure: start the new version on its own checkpoint first, and stop the old one only after the new one commits a batch | Pipeline engineer + reviewer | Open: to be decided. It doubles the writers to the shared tables for a minute, which the event-ID key makes harmless, but it needs a rehearsal. |
 | 7 | Runbook: what to do when Drill 2 step 5 fails | On-call lead | **Done**: runbook section 6 |

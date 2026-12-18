@@ -4,7 +4,7 @@ A Spark Structured Streaming job that picks up the storefront's CSV micro-batche
 
 ## Reproduce end to end
 
-Needs Docker (Desktop) and Python 3 on the host. On Windows, also Git for Windows: the scripts run in **Git Bash**, and `run_all.py` finds it by itself.
+Needs Docker (Desktop) and Python 3 on the host. On Windows, also Git for Windows: the scripts run in **Git Bash**, and `run_all.py` finds it by itself. Host Python needs no packages: see `requirements.txt` (the pipeline's one dependency, psycopg, is pinned in `spark/Dockerfile`).
 
 ```bash
 # 1. credentials: copy the template and fill in the two passwords yourself (never commit .env)
@@ -66,4 +66,4 @@ SELECT * FROM daily_purchases;             -- Finance figure per UTC day, provis
 
 ## Security
 
-Passwords live only in `.env`, which `.gitignore` excludes. Code reads `PGHOST`/`PGUSER`/`PGPASSWORD` from the environment (psycopg picks them up). Nothing passes a password through Spark configuration, a URL, a log or a report. Before every commit: `git grep -i -n -E "password\s*[=:]\s*\S"` (expected hits: only the `${...}` references in the shipped `docker-compose.yml`).
+Passwords live only in `.env`, which `.gitignore` excludes. Code reads `PGHOST`/`PGUSER`/`PGPASSWORD` from the environment (psycopg picks them up). Nothing passes a password through Spark configuration, a URL, a log or a report. Before every commit: `git grep -i -n -E "password\s*[=:]\s*\S"` (expected hits: only the `${...}` references in the shipped `docker-compose.yml`). On 2026-12-18 the whole git history (every commit's files and every commit message) was also scanned for the real `.env` values: none found.

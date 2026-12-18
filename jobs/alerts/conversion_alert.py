@@ -21,6 +21,7 @@ the email says so (that's when it matters most).
     docker compose run -d --no-deps --name kloudkart_conversion spark \
         python3 -u /opt/kloudkart/jobs/alerts/conversion_alert.py
 """
+
 from __future__ import annotations
 
 import argparse
@@ -61,8 +62,12 @@ DDL = """CREATE TABLE IF NOT EXISTS promotions (
 
 
 def log(event, **kw):
-    print(json.dumps({"ts": dt.datetime.now(UTC).isoformat(timespec="seconds"), "event": event, **kw},
-                     default=str), flush=True)
+    print(
+        json.dumps(
+            {"ts": dt.datetime.now(UTC).isoformat(timespec="seconds"), "event": event, **kw}, default=str
+        ),
+        flush=True,
+    )
 
 
 def main():
@@ -71,7 +76,9 @@ def main():
     ap.add_argument("--window-min", type=int, default=10)
     ap.add_argument("--baseline-min", type=int, default=60)
     ap.add_argument("--min-carts", type=int, default=30)
-    ap.add_argument("--drop", type=float, default=0.5, help="fractional drop vs baseline that counts as a breach")
+    ap.add_argument(
+        "--drop", type=float, default=0.5, help="fractional drop vs baseline that counts as a breach"
+    )
     ap.add_argument("--fire-after", type=int, default=3)
     ap.add_argument("--clear-after", type=int, default=3)
     ap.add_argument("--remind-every", type=float, default=1800)
@@ -83,7 +90,7 @@ def main():
     conn = psycopg.connect(application_name="kloudkart_conversion", autocommit=True)
     conn.execute("SET TIME ZONE 'UTC'")
     conn.execute(DDL)
-    st = {}    # category -> dict(state, breaches, healthy, fired_at, last_sent, worst)
+    st = {}  # category -> dict(state, breaches, healthy, fired_at, last_sent, worst)
 
     def send(subject, body):
         msg = EmailMessage()
@@ -108,41 +115,70 @@ def main():
         now = dt.datetime.now(UTC)
         for cat, cr, br, cb, bb, promo, promo_name in rows:
             cr, br, cb, bb = int(cr or 0), int(br or 0), int(cb or 0), int(bb or 0)
-            s = st.setdefault(cat, {"state": "OK", "breaches": 0, "healthy": 0, "fired_at": None,
-                                    "last_sent": None, "worst": None})
+            s = st.setdefault(
+                cat,
+                {
+                    "state": "OK",
+                    "breaches": 0,
+                    "healthy": 0,
+                    "fired_at": None,
+                    "last_sent": None,
+                    "worst": None,
+                },
+            )
             recent = br / cr if cr else None
             base = bb / cb if cb >= a.min_carts else None
             enough = cr >= a.min_carts and base is not None
             breach = enough and recent < base * (1 - a.drop)
             if breach:
-                s["breaches"] += 1; s["healthy"] = 0
+                s["breaches"] += 1
+                s["healthy"] = 0
                 s["worst"] = recent if s["worst"] is None else min(s["worst"], recent)
             else:
-                s["healthy"] += 1; s["breaches"] = 0
+                s["healthy"] += 1
+                s["breaches"] = 0
             pr = f" during promotion '{promo_name}'" if promo else ""
-            detail = (f"{cat}{pr}: last {a.window_min} min {cr} cart adds -> {br} purchases "
-                      f"({(recent or 0):.0%}); the {a.baseline_min} min before: {cb} -> {bb} "
-                      f"({(base or 0):.0%}).")
+            detail = (
+                f"{cat}{pr}: last {a.window_min} min {cr} cart adds -> {br} purchases "
+                f"({(recent or 0):.0%}); the {a.baseline_min} min before: {cb} -> {bb} "
+                f"({(base or 0):.0%})."
+            )
             if s["state"] == "OK" and s["breaches"] >= a.fire_after:
                 s.update(state="FIRING", fired_at=now, last_sent=now)
-                send(f"[Kloud Kart] PROMO WATCH: {cat} carts are not converting{pr}",
-                     f"Shoppers are adding {cat} to cart but not buying.\n\n{detail}\n\n"
-                     f"Checkout conversion has been at least {a.drop:.0%} below its recent normal for "
-                     f"{a.fire_after} checks in a row.\n\nWho acts: the promotions lead for {cat}.\n"
-                     f"First step: check the offer is showing at checkout (price, coupon, stock, "
-                     f"delivery fee), then decide whether to deepen the discount.\n")
-            elif s["state"] == "FIRING" and breach and (now - s["last_sent"]).total_seconds() >= a.remind_every:
+                send(
+                    f"[Kloud Kart] PROMO WATCH: {cat} carts are not converting{pr}",
+                    f"Shoppers are adding {cat} to cart but not buying.\n\n{detail}\n\n"
+                    f"Checkout conversion has been at least {a.drop:.0%} below its recent normal for "
+                    f"{a.fire_after} checks in a row.\n\nWho acts: the promotions lead for {cat}.\n"
+                    f"First step: check the offer is showing at checkout (price, coupon, stock, "
+                    f"delivery fee), then decide whether to deepen the discount.\n",
+                )
+            elif (
+                s["state"] == "FIRING" and breach and (now - s["last_sent"]).total_seconds() >= a.remind_every
+            ):
                 s["last_sent"] = now
                 send(f"[Kloud Kart] PROMO WATCH still firing: {cat}", detail)
             elif s["state"] == "FIRING" and s["healthy"] >= a.clear_after:
-                send(f"[Kloud Kart] PROMO WATCH RESOLVED: {cat} converting again",
-                     f"{detail}\nFired at {s['fired_at']:%H:%M:%S} UTC, lasted "
-                     f"{(now - s['fired_at']).total_seconds() / 60:.0f} min, worst rate {(s['worst'] or 0):.0%}.\n")
+                send(
+                    f"[Kloud Kart] PROMO WATCH RESOLVED: {cat} converting again",
+                    f"{detail}\nFired at {s['fired_at']:%H:%M:%S} UTC, lasted "
+                    f"{(now - s['fired_at']).total_seconds() / 60:.0f} min, worst rate {(s['worst'] or 0):.0%}.\n",
+                )
                 s.update(state="OK", fired_at=None, worst=None)
-            log("check", category=cat, state=s["state"], breach=breach, enough_data=enough,
-                carts_recent=cr, buys_recent=br, rate_recent=round(recent, 3) if recent is not None else None,
-                carts_base=cb, buys_base=bb, rate_base=round(base, 3) if base is not None else None,
-                promo=bool(promo))
+            log(
+                "check",
+                category=cat,
+                state=s["state"],
+                breach=breach,
+                enough_data=enough,
+                carts_recent=cr,
+                buys_recent=br,
+                rate_recent=round(recent, 3) if recent is not None else None,
+                carts_base=cb,
+                buys_base=bb,
+                rate_base=round(base, 3) if base is not None else None,
+                promo=bool(promo),
+            )
         time.sleep(max(0.0, a.interval - (time.time() - t0)))
 
 

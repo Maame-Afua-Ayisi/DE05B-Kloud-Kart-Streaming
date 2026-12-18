@@ -25,7 +25,7 @@ The replay added 16,018 rows and **zero** new events under my rules.
 | Flash sale | `python event_generator.py --cohort cohort_1 --out landing_explore/flash --minutes 5 --flash-sale --emit-truth landing_explore/truth_flash.json` | 10:48:20 to 10:53:20 |
 | Partial-write watch | `python tools/watch_partial_writes.py landing_explore/partial --seconds 75` during a `--no-wait --max-batches 1500` run | 10:52:49 |
 
-- **Analysis tools.** [`tools/inspect_schema.py`](../tools/inspect_schema.py) (raw column-by-column profile, independent of the pipeline's code), [`tools/analyse_feed.py`](../tools/analyse_feed.py) (line reconciliation and defect counts) and [`tools/revenue_impact.py`](../tools/revenue_impact.py) (effect of each defect if unhandled). Both use [`jobs/core/parsing.py`](../jobs/core/parsing.py), the same rules the pipeline and the reconciler use.
+- **Analysis tools.** [`tools/inspect_schema.py`](../tools/inspect_schema.py) (raw column-by-column profile, independent of the pipeline's code), [`tools/analyse_feed.py`](../tools/analyse_feed.py) (line reconciliation and defect counts) and [`tools/revenue_impact.py`](../tools/revenue_impact.py) (effect of each defect if unhandled). The last two use [`jobs/core/parsing.py`](../jobs/core/parsing.py), the same rules the pipeline and the reconciler use.
 - **Outputs.** [normal](../evidence/feed_analysis_normal.md) · [normal + replay](../evidence/feed_analysis_normal_plus_replay.md) · [flash](../evidence/feed_analysis_flash.md) · [revenue impact](../evidence/revenue_impact_normal_plus_replay.md) · [partial-write watch](../evidence/partial_watch.txt) · per-file JSON in `evidence/`.
 - **Percentages.** All are of the normal run's 31,657 data rows unless stated otherwise.
 

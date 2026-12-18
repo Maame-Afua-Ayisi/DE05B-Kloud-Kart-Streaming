@@ -10,6 +10,7 @@ names starting with '.' or '_'.
 
     python tools/watch_partial_writes.py <folder> --seconds 120 --out evidence/partial_watch.txt
 """
+
 import argparse
 import collections
 import os
@@ -22,7 +23,7 @@ ap.add_argument("--seconds", type=float, default=120)
 ap.add_argument("--out", type=Path)
 a = ap.parse_args()
 
-sizes = collections.defaultdict(list)   # name -> distinct sizes, in order seen
+sizes = collections.defaultdict(list)  # name -> distinct sizes, in order seen
 partial_seen = set()
 polls = 0
 end = time.time() + a.seconds
@@ -47,10 +48,12 @@ while time.time() < end:
         pass
 
 grew = {n: s for n, s in sizes.items() if len(s) > 1}
-lines = [f"polls={polls} over {a.seconds:.0f}s ({polls / a.seconds:.0f}/s)",
-         f"visible events_*.csv files observed: {len(sizes)}",
-         f"dot-prefixed temp files observed: {len(partial_seen)}",
-         f"files seen at >1 size (readable before complete): {len(grew)}"]
+lines = [
+    f"polls={polls} over {a.seconds:.0f}s ({polls / a.seconds:.0f}/s)",
+    f"visible events_*.csv files observed: {len(sizes)}",
+    f"dot-prefixed temp files observed: {len(partial_seen)}",
+    f"files seen at >1 size (readable before complete): {len(grew)}",
+]
 lines += [f"  {n}: sizes seen {s}" for n, s in sorted(grew.items())]
 zero = [n for n, s in sizes.items() if s[0] == 0]
 lines.append(f"files first seen at 0 bytes: {len(zero)}")

@@ -11,13 +11,9 @@ export MSYS_NO_PATHCONV=1
 docker compose --profile alerts up -d mailpit
 docker rm -f kloudkart_freshness >/dev/null 2>&1 || true
 
-envval() {   # read KEY from .env without printing it; strip optional quotes
-  grep -E "^$1=" .env 2>/dev/null | tail -1 | cut -d= -f2- | sed -e 's/^"\(.*\)"$/\1/' -e "s/^'\(.*\)'$/\1/"
-}
-PGPASSWORD="$(envval PGPASSWORD)"; export PGPASSWORD   # passed to docker by NAME below, never on the command line
-PGUSER="$(envval PGUSER)"; export PGUSER="${PGUSER:-kloudkart}"
-PGDATABASE="$(envval PGDATABASE)"; export PGDATABASE="${PGDATABASE:-kloudkart}"
-[ -n "$PGPASSWORD" ] || { echo "PGPASSWORD missing from .env"; exit 1; }
+# shellcheck source=env_lib.sh
+source scripts/env_lib.sh
+load_pg_env
 
 PROJECT=$(docker inspect kloudkart_analytics --format '{{index .Config.Labels "com.docker.compose.project"}}')
 IMAGE=$(docker inspect "${PROJECT}-spark-1" --format '{{.Config.Image}}')

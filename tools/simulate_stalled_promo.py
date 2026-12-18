@@ -12,6 +12,7 @@ production feed; files it changes are listed in its output.
     python tools/simulate_stalled_promo.py --minutes 25 --bad-from 12 --bad-to 20 \
         --category "Phones and Accessories"
 """
+
 import argparse
 import subprocess
 import sys
@@ -34,8 +35,19 @@ a.staging.mkdir(exist_ok=True)
 for p in a.staging.glob("*"):
     p.unlink()
 
-gen = subprocess.Popen([sys.executable, "event_generator.py", "--cohort", a.cohort, "--out", str(a.staging),
-                        "--minutes", str(a.minutes)], stdout=subprocess.DEVNULL)
+gen = subprocess.Popen(
+    [
+        sys.executable,
+        "event_generator.py",
+        "--cohort",
+        a.cohort,
+        "--out",
+        str(a.staging),
+        "--minutes",
+        str(a.minutes),
+    ],
+    stdout=subprocess.DEVNULL,
+)
 t0 = time.time()
 print(f"scenario start; weak-discount window for {a.category!r}: minutes {a.bad_from}-{a.bad_to}", flush=True)
 dropped_total = 0
@@ -43,7 +55,7 @@ while True:
     done = gen.poll() is not None
     for f in sorted(a.staging.glob("events_*.csv")):
         if time.time() - f.stat().st_mtime < 0.5 and not done:
-            continue                      # the generator may still be copying it (F-04)
+            continue  # the generator may still be copying it (F-04)
         el = (time.time() - t0) / 60
         lines = f.read_text(encoding="utf-8").splitlines(keepends=True)
         out, dropped = [], 0
@@ -61,8 +73,11 @@ while True:
         f.unlink()
         dropped_total += dropped
         if dropped:
-            print(f"{time.strftime('%H:%M:%S', time.gmtime())}Z minute {el:5.1f} {f.name}: "
-                  f"dropped {dropped} {a.category} purchase rows (simulated)", flush=True)
+            print(
+                f"{time.strftime('%H:%M:%S', time.gmtime())}Z minute {el:5.1f} {f.name}: "
+                f"dropped {dropped} {a.category} purchase rows (simulated)",
+                flush=True,
+            )
     if done:
         break
     time.sleep(0.2)

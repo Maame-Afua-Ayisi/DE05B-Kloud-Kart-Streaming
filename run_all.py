@@ -16,6 +16,7 @@ or prints .env values (the scripts and docker compose read .env themselves).
 Requirements: Docker, and bash for the scripts (on Windows, Git Bash; found
 next to git.exe, or set KK_BASH to its path). Standard library only.
 """
+
 from __future__ import annotations
 
 import argparse
@@ -27,12 +28,20 @@ import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
-ENV = {**os.environ, "MSYS_NO_PATHCONV": "1"}   # Git Bash: don't rewrite /opt/... paths
+ENV = {**os.environ, "MSYS_NO_PATHCONV": "1"}  # Git Bash: don't rewrite /opt/... paths
 ENGINES = {
-    "spark":  {"start": ["scripts/start_spark_ingester.sh", "v1"], "stop": ["scripts/stop_spark_ingester.sh"],
-               "process": "spark_ingester.py", "status": "v1"},
-    "python": {"start": ["scripts/start_python_ingester.sh"], "stop": ["scripts/stop_python_ingester.sh"],
-               "process": "python_ingester.py", "status": "python"},
+    "spark": {
+        "start": ["scripts/start_spark_ingester.sh", "v1"],
+        "stop": ["scripts/stop_spark_ingester.sh"],
+        "process": "spark_ingester.py",
+        "status": "v1",
+    },
+    "python": {
+        "start": ["scripts/start_python_ingester.sh"],
+        "stop": ["scripts/stop_python_ingester.sh"],
+        "process": "python_ingester.py",
+        "status": "python",
+    },
 }
 
 
@@ -56,20 +65,29 @@ def find_bash() -> str:
             for cand in (parent / "bin" / "bash.exe", parent / "usr" / "bin" / "bash.exe"):
                 if cand.exists():
                     return str(cand)
-    for cand in (Path(os.environ.get("ProgramFiles", r"C:\Program Files")) / "Git" / "bin" / "bash.exe",
-                 Path(os.environ.get("LOCALAPPDATA", "")) / "Programs" / "Git" / "bin" / "bash.exe"):
+    for cand in (
+        Path(os.environ.get("ProgramFiles", r"C:\Program Files")) / "Git" / "bin" / "bash.exe",
+        Path(os.environ.get("LOCALAPPDATA", "")) / "Programs" / "Git" / "bin" / "bash.exe",
+    ):
         if cand.exists():
             return str(cand)
-    raise StepFailed("Git Bash not found. Install Git for Windows, or set KK_BASH to the full path of bash.exe.")
+    raise StepFailed(
+        "Git Bash not found. Install Git for Windows, or set KK_BASH to the full path of bash.exe."
+    )
 
 
-def run(cmd: list[str], *, check: bool = True, capture: bool = False, hint: str = "") -> subprocess.CompletedProcess:
-    r = subprocess.run(cmd, cwd=ROOT, env=ENV, text=True, encoding="utf-8", errors="replace",
-                       capture_output=capture)
+def run(
+    cmd: list[str], *, check: bool = True, capture: bool = False, hint: str = ""
+) -> subprocess.CompletedProcess:
+    r = subprocess.run(
+        cmd, cwd=ROOT, env=ENV, text=True, encoding="utf-8", errors="replace", capture_output=capture
+    )
     if check and r.returncode != 0:
         out = (r.stdout or "") + (r.stderr or "") if capture else ""
-        raise StepFailed(f"`{' '.join(cmd)}` failed (exit {r.returncode}).{(' ' + hint) if hint else ''}"
-                         + (f"\n{out.strip()[-1500:]}" if out.strip() else ""))
+        raise StepFailed(
+            f"`{' '.join(cmd)}` failed (exit {r.returncode}).{(' ' + hint) if hint else ''}"
+            + (f"\n{out.strip()[-1500:]}" if out.strip() else "")
+        )
     return r
 
 
@@ -85,20 +103,27 @@ def running(process: str) -> bool:
 def wait_db_healthy(timeout: int = 120) -> None:
     cid = run(["docker", "compose", "ps", "-q", "db"], capture=True).stdout.strip()
     if not cid:
-        raise StepFailed("The db container is not running. Check `docker compose ps` and `docker compose logs db`.")
+        raise StepFailed(
+            "The db container is not running. Check `docker compose ps` and `docker compose logs db`."
+        )
     end, status = time.time() + timeout, ""
     while time.time() < end:
-        status = run(["docker", "inspect", "--format", "{{.State.Health.Status}}", cid],
-                     check=False, capture=True).stdout.strip()
+        status = run(
+            ["docker", "inspect", "--format", "{{.State.Health.Status}}", cid], check=False, capture=True
+        ).stdout.strip()
         if status == "healthy":
             return
         time.sleep(2)
-    raise StepFailed(f"Database not healthy after {timeout} s (last status: {status!r}). Check `docker compose logs db`.")
+    raise StepFailed(
+        f"Database not healthy after {timeout} s (last status: {status!r}). Check `docker compose logs db`."
+    )
 
 
 def up(engine: str) -> None:
     if not (ROOT / ".env").exists():
-        raise StepFailed("No .env. Copy .env.example to .env and fill in the passwords yourself (never commit it).")
+        raise StepFailed(
+            "No .env. Copy .env.example to .env and fill in the passwords yourself (never commit it)."
+        )
     other = "python" if engine == "spark" else "spark"
 
     say("1/7 containers: docker compose up -d")
@@ -112,23 +137,29 @@ def up(engine: str) -> None:
 
     say(f"4/7 ingester: {engine}")
     if running(ENGINES[other]["process"]):
-        raise StepFailed(f"The {other} ingester is running. Run one engine at a time (runbook 2a): "
-                         f"`python run_all.py down` first, or start with --engine {other}.")
+        raise StepFailed(
+            f"The {other} ingester is running. Run one engine at a time (runbook 2a): "
+            f"`python run_all.py down` first, or start with --engine {other}."
+        )
     if running(ENGINES[engine]["process"]):
         say(f"    {engine} ingester already running; leaving it as it is")
     else:
         script(*ENGINES[engine]["start"], hint="The start script printed the job's own error above.")
 
     say("5/7 freshness alert (independent container) + Mailpit inbox at http://localhost:8025")
-    script("scripts/start_freshness_alert.sh", hint="Check that the db container is up and .env has PGPASSWORD.")
+    script(
+        "scripts/start_freshness_alert.sh", hint="Check that the db container is up and .env has PGPASSWORD."
+    )
 
     say("6/7 dashboard (read-only, this machine only) at http://localhost:8050")
     script("scripts/start_dashboard.sh", check=False)
 
     say("7/7 status")
     script("scripts/status.sh", ENGINES[engine]["status"], check=False)
-    say("UP. Feed: python event_generator.py --cohort <your-cohort> --out ./landing   "
-        "Proof: docker compose exec spark python3 /opt/kloudkart/jobs/checks/reconcile.py --wait-idle 120")
+    say(
+        "UP. Feed: python event_generator.py --cohort <your-cohort> --out ./landing   "
+        "Proof: docker compose exec spark python3 /opt/kloudkart/jobs/checks/reconcile.py --wait-idle 120"
+    )
 
 
 def down(containers: bool) -> None:
@@ -149,8 +180,9 @@ def down(containers: bool) -> None:
 
 
 def main() -> int:
-    ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0].strip(),
-                                 formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap = argparse.ArgumentParser(
+        description=__doc__.split("\n\n")[0].strip(), formatter_class=argparse.RawDescriptionHelpFormatter
+    )
     sub = ap.add_subparsers(dest="cmd", required=True)
     p_up = sub.add_parser("up", help="start everything")
     p_up.add_argument("--engine", choices=ENGINES, default="spark")

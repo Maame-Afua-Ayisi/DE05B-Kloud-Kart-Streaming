@@ -17,13 +17,13 @@ then valid rows are deduplicated on event_id, first arrival wins.
     python tools/analyse_feed.py landing_explore/normal [more folders] \
         --truth landing_explore/truth_normal.json --out evidence/x.md
 """
+
 from __future__ import annotations
 
 import argparse
 import collections as C
 import datetime as dt
 import json
-import os
 import re
 import statistics
 import sys
@@ -41,10 +41,12 @@ def pct(n, d):
 
 def ts_format(s: str) -> str:
     s = s.strip()
-    for name, rx in (("YYYY-MM-DD HH:MM:SS", P.RE_TS_PLAIN),
-                     ("ISO +00:00", P.RE_TS_ISO),
-                     ("epoch ms", P.RE_TS_EPOCH_MS),
-                     ("DD/MM/YYYY HH:MM", P.RE_TS_DAYFIRST)):
+    for name, rx in (
+        ("YYYY-MM-DD HH:MM:SS", P.RE_TS_PLAIN),
+        ("ISO +00:00", P.RE_TS_ISO),
+        ("epoch ms", P.RE_TS_EPOCH_MS),
+        ("DD/MM/YYYY HH:MM", P.RE_TS_DAYFIRST),
+    ):
         if rx.match(s):
             return name if P.parse_ts(s) else f"{name} (invalid value)"
     return f"unparseable: {s!r}"
@@ -75,26 +77,34 @@ def main():
 
     tot = C.Counter()
     per_file = []
-    defects = C.Counter()          # independent defect counts over data rows
-    dist = {k: C.Counter() for k in
-            ("event_type_raw", "ts_format", "price_kind", "category_raw",
-             "qty_by_type", "city_raw", "fields", "device")}
-    first_seen = {}                # event_id -> (file, line_no, payload12, valid)
+    defects = C.Counter()  # independent defect counts over data rows
+    dist = {
+        k: C.Counter()
+        for k in (
+            "event_type_raw",
+            "ts_format",
+            "price_kind",
+            "category_raw",
+            "qty_by_type",
+            "city_raw",
+            "fields",
+            "device",
+        )
+    }
+    first_seen = {}  # event_id -> (file, line_no, payload12, valid)
     buckets = C.Counter()
     q_reasons = C.Counter()
     resent_orig_quarantined = 0
-    lateness_s = []                # landed(mtime) - event_time, valid rows
-    late_by_type = C.Counter()
+    lateness_s = []  # landed(mtime) - event_time, valid rows
     cross_day = 0
     dayfirst_ambiguous = 0
     product_prices = C.defaultdict(C.Counter)
-    bad_price_rows = []            # (pid, raw price)
-    ghp_rows = []                  # (pid, ghs value)
-    sessions = C.defaultdict(list) # session -> [(event_time, type_norm, raw type)]
+    bad_price_rows = []  # (pid, raw price)
+    ghp_rows = []  # (pid, ghs value)
+    sessions = C.defaultdict(list)  # session -> [(event_time, type_norm, raw type)]
     name_vs_mtime = []
     seqs = []
-    file_lines = {}                # raw line content -> first file (replay detect)
-    unique_valid = []              # parsed events kept
+    unique_valid = []  # parsed events kept
 
     for p in files:
         m = RE_NAME.match(p.name)
@@ -214,12 +224,22 @@ def main():
             if ev["currency_raw"] == "GHp" and ev["unit_price_ghs"] is not None:
                 ghp_rows.append((ev["product_id"], ev["unit_price_ghs"]))
             if ev["session_id"]:
-                sessions[ev["session_id"]].append((ev["event_time"], ev["event_type"], f[6].strip(), ev["product_id"]))
+                sessions[ev["session_id"]].append(
+                    (ev["event_time"], ev["event_type"], f[6].strip(), ev["product_id"])
+                )
 
         # quarantined bad-price rows' raw values, for repair analysis
-        per_file.append({"file": p.name, "seq": seq, "mtime": mtime.isoformat(),
-                         "header": has_header, "header_cols": header_cols,
-                         "widths": dict(width), **fc})
+        per_file.append(
+            {
+                "file": p.name,
+                "seq": seq,
+                "mtime": mtime.isoformat(),
+                "header": has_header,
+                "header_cols": header_cols,
+                "widths": dict(width),
+                **fc,
+            }
+        )
         tot.update(fc)
 
     # price repair analysis: compare unparseable literal values with true price
@@ -250,7 +270,7 @@ def main():
     # add_to_cart of the same product? (file order is shuffled within a batch
     # and event times jitter by 25 s, so "the previous event" is unreliable)
     prev_of = C.Counter()
-    for s_, evs in sessions.items():
+    for evs in sessions.values():
         carts = {pid for _, t, _, pid in evs if t == "add_to_cart"}
         for _, t, rawt, pid in evs:
             if t == "purchase":
@@ -268,33 +288,38 @@ def main():
         for pf in per_file:
             t = truth_rows.get(pf["file"])
             if t is None:
-                continue   # replay files are not in the manifest
+                continue  # replay files are not in the manifest
             if t["rows"] != pf.get("data", 0) or t["header"] != pf["header"]:
                 truth_mismatch.append((pf["file"], t["rows"], pf.get("data", 0)))
 
     data = tot["data"]
     late_sorted = sorted(lateness_s)
+
     def late_count(lo, hi=None):
         return sum(1 for x in lateness_s if x >= lo and (hi is None or x < hi))
 
     seq_sorted = sorted(seqs)
-    gaps = [(x, y) for x, y in zip(seq_sorted, seq_sorted[1:]) if y != x + 1]
+    gaps = [(x, y) for x, y in zip(seq_sorted, seq_sorted[1:], strict=False) if y != x + 1]
 
     out = []
     w = out.append
     w(f"# Feed analysis: {', '.join(str(d) for d in a.folders)}\n")
-    w(f"Generated {dt.datetime.now(dt.timezone.utc):%Y-%m-%dT%H:%M:%SZ} by "
-      f"`python tools/analyse_feed.py {' '.join(sys.argv[1:])}`\n")
+    w(
+        f"Generated {dt.datetime.now(dt.timezone.utc):%Y-%m-%dT%H:%M:%SZ} by "
+        f"`python tools/analyse_feed.py {' '.join(sys.argv[1:])}`\n"
+    )
     w("## File structure\n")
     hdrless = [x for x in per_file if not x["header"]]
     extra = [x for x in per_file if (x["header_cols"] == 13) or 13 in x["widths"]]
-    w(f"| item | count |\n|---|---|\n| files | {len(per_file)} |\n"
-      f"| files with no header row | {len(hdrless)} ({pct(len(hdrless), len(per_file))}) |\n"
-      f"| files with 13th column `ab_variant` | {len(extra)} ({pct(len(extra), len(per_file))}) |\n"
-      f"| sequence range | {seq_sorted[0]}..{seq_sorted[-1]} |\n"
-      f"| sequence gaps | {gaps[:10]} |\n"
-      f"| file mtime minus file-name stamp (s): min / median / max | "
-      f"{min(name_vs_mtime):.1f} / {statistics.median(name_vs_mtime):.1f} / {max(name_vs_mtime):.1f} |\n")
+    w(
+        f"| item | count |\n|---|---|\n| files | {len(per_file)} |\n"
+        f"| files with no header row | {len(hdrless)} ({pct(len(hdrless), len(per_file))}) |\n"
+        f"| files with 13th column `ab_variant` | {len(extra)} ({pct(len(extra), len(per_file))}) |\n"
+        f"| sequence range | {seq_sorted[0]}..{seq_sorted[-1]} |\n"
+        f"| sequence gaps | {gaps[:10]} |\n"
+        f"| file mtime minus file-name stamp (s): min / median / max | "
+        f"{min(name_vs_mtime):.1f} / {statistics.median(name_vs_mtime):.1f} / {max(name_vs_mtime):.1f} |\n"
+    )
     w(f"\nHeaderless files: {[x['file'] for x in hdrless]}\n")
     w(f"\n13-column files: {[x['file'] for x in extra]}\n")
     w("\n## Reconciliation, every physical line\n")
@@ -307,14 +332,20 @@ def main():
         w(f"| {k} | {buckets[k]} | {pct(buckets[k], data)} |")
     s = sum(buckets.values())
     w(f"| **sum of buckets** | {s} | {'OK = data rows' if s == data else 'MISMATCH'} |")
-    w(f"\nCheck: physical {tot['physical']} = header {tot['header']} + blank "
-      f"{tot['blank']} + data {data} -> "
-      f"{'OK' if tot['physical'] == tot['header'] + tot['blank'] + data else 'MISMATCH'}\n")
-    w(f"Re-sent ids whose first occurrence was quarantined (pipeline inserts the "
-      f"re-send as a new event): **{resent_orig_quarantined}**\n")
+    w(
+        f"\nCheck: physical {tot['physical']} = header {tot['header']} + blank "
+        f"{tot['blank']} + data {data} -> "
+        f"{'OK' if tot['physical'] == tot['header'] + tot['blank'] + data else 'MISMATCH'}\n"
+    )
+    w(
+        f"Re-sent ids whose first occurrence was quarantined (pipeline inserts the "
+        f"re-send as a new event): **{resent_orig_quarantined}**\n"
+    )
     if truth_rows is not None:
-        w(f"Generator manifest cross-check: {len(truth_mismatch)} file(s) disagree "
-          f"on data-row count/header {truth_mismatch[:5]}\n")
+        w(
+            f"Generator manifest cross-check: {len(truth_mismatch)} file(s) disagree "
+            f"on data-row count/header {truth_mismatch[:5]}\n"
+        )
 
     w("\n## Independent defect counts (a row can have several)\n")
     w("| defect | rows | % of data rows |\n|---|---:|---:|")
@@ -330,11 +361,15 @@ def main():
         w(f"| {t} | {q} | {n} |")
 
     w("\n## Prices\n")
-    w(f"- Products with a single GHS price across all valid rows: {price_consistency}/{len(product_prices)}"
-      " (each product has one fixed price, so the price can be checked)")
+    w(
+        f"- Products with a single GHS price across all valid rows: {price_consistency}/{len(product_prices)}"
+        " (each product has one fixed price, so the price can be checked)"
+    )
     w(f"- GHp rows whose value/100 equals the product's GHS price: {ghp_match}/{ghp_checkable}")
-    w(f"- 'GHS 240.00' / '1,240.00' literal rows whose stripped value equals the product's real price: "
-      f"{lit_match}/{len(literal_rows)}")
+    w(
+        f"- 'GHS 240.00' / '1,240.00' literal rows whose stripped value equals the product's real price: "
+        f"{lit_match}/{len(literal_rows)}"
+    )
     w(f"- literal-price rows (product_id, raw, true price): {lit_detail[:12]}")
     bp = C.Counter((raw, t) for _, raw, t in bad_price_rows)
     w(f"- unparseable price rows by (raw value, event type): {dict(bp)}")
@@ -347,24 +382,44 @@ def main():
     w("\n## Late data (valid unique rows; lateness = file mtime minus event_time)\n")
     if lateness_s:
         n = len(lateness_s)
-        w(f"| bucket | rows | % |\n|---|---:|---:|")
-        for lab, lo, hi in (("< 0 s (event after landing; clock skew)", -1e12, 0), ("0-30 s", 0, 30),
-                            ("30 s - 2 min", 30, 120), ("2-25 min", 120, 1500),
-                            ("25 min - 2 h", 1500, 7200), ("2-31 h", 7200, 31 * 3600),
-                            (">= 31 h", 31 * 3600, None)):
+        w("| bucket | rows | % |\n|---|---:|---:|")
+        for lab, lo, hi in (
+            ("< 0 s (event after landing; clock skew)", -1e12, 0),
+            ("0-30 s", 0, 30),
+            ("30 s - 2 min", 30, 120),
+            ("2-25 min", 120, 1500),
+            ("25 min - 2 h", 1500, 7200),
+            ("2-31 h", 7200, 31 * 3600),
+            (">= 31 h", 31 * 3600, None),
+        ):
             c = late_count(lo, hi)
             w(f"| {lab} | {c} | {pct(c, n)} |")
-        w(f"\nmax lateness {late_sorted[-1] / 3600:.2f} h; p50 {statistics.median(late_sorted):.1f} s; "
-          f"event date != landing date (crosses midnight UTC): {cross_day} rows ({pct(cross_day, n)})\n")
-        w(f"DD/MM rows with day <= 12 (a month-first parse gives a valid but wrong date): {dayfirst_ambiguous}. "
-          "On days 13-31 a month-first parse fails outright (month > 12); on days 1-12 of every month it "
-          "silently swaps day and month.\n")
+        w(
+            f"\nmax lateness {late_sorted[-1] / 3600:.2f} h; p50 {statistics.median(late_sorted):.1f} s; "
+            f"event date != landing date (crosses midnight UTC): {cross_day} rows ({pct(cross_day, n)})\n"
+        )
+        w(
+            f"DD/MM rows with day <= 12 (a month-first parse gives a valid but wrong date): {dayfirst_ambiguous}. "
+            "On days 13-31 a month-first parse fails outright (month > 12); on days 1-12 of every month it "
+            "silently swaps day and month.\n"
+        )
 
     a.out.parent.mkdir(parents=True, exist_ok=True)
     a.out.write_text("\n".join(out) + "\n", encoding="utf-8")
     if a.json:
-        a.json.write_text(json.dumps({"totals": tot, "buckets": buckets, "defects": defects,
-                                      "q_reasons": q_reasons, "per_file": per_file}, default=str, indent=1))
+        a.json.write_text(
+            json.dumps(
+                {
+                    "totals": tot,
+                    "buckets": buckets,
+                    "defects": defects,
+                    "q_reasons": q_reasons,
+                    "per_file": per_file,
+                },
+                default=str,
+                indent=1,
+            )
+        )
     print("\n".join(out[:60]))
 
 

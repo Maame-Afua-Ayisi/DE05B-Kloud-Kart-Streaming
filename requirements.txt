@@ -1,0 +1,9 @@
+# Host-side Python: run_all.py, tools/ and event_generator.py use the standard library only
+# (tested with Python 3.15.2 on the host; jobs/ run on Python 3.10 inside the container).
+# Nothing to install for the graded path.
+#
+# The pipeline's own dependency is pinned inside the container image, not here:
+#   spark/Dockerfile -> psycopg[binary]==3.3.6 on apache/spark:4.1.3 (Python 3.10)
+#
+# Optional, only for `event_generator.py --sink kafka` (the stretch, not used):
+# kafka-python==3.0.11

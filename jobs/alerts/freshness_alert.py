@@ -25,6 +25,7 @@ log line per check. Credentials: PG* environment only.
 
     bash scripts/start_freshness_alert.sh     # plain docker run, outside the spark service (see the script)
 """
+
 from __future__ import annotations
 
 import argparse
@@ -45,14 +46,16 @@ def now():
 
 
 def log(event, **kw):
-    print(json.dumps({"ts": now().isoformat(timespec="seconds"), "event": event, **kw}, default=str), flush=True)
+    print(
+        json.dumps({"ts": now().isoformat(timespec="seconds"), "event": event, **kw}, default=str), flush=True
+    )
 
 
 class Monitor:
     def __init__(self, a):
         self.a = a
         self.conn = None
-        self.state = "OK"              # OK | FIRING
+        self.state = "OK"  # OK | FIRING
         self.breaches = 0
         self.healthy = 0
         self.fired_at = None
@@ -66,6 +69,7 @@ class Monitor:
     # -------------------------------------------------------------- inputs
     def db(self):
         import psycopg
+
         if self.conn is None or self.conn.closed:
             self.conn = psycopg.connect(application_name="kloudkart_freshness", connect_timeout=5)
             self.conn.autocommit = True
@@ -73,7 +77,7 @@ class Monitor:
 
     def landed(self):
         out = {}
-        for p in Path(self.a.landing).glob("events_*.csv"):     # dot-files (.partial) are not landed yet
+        for p in Path(self.a.landing).glob("events_*.csv"):  # dot-files (.partial) are not landed yet
             try:
                 out[p.name] = dt.datetime.fromtimestamp(p.stat().st_mtime, UTC)
             except FileNotFoundError:
@@ -95,19 +99,24 @@ class Monitor:
         committed = {r[0] for r in cur.fetchall()}
         pending = {n: m for n, m in files.items() if n not in committed}
         oldest_pending_age = max(((t - m).total_seconds() for m in pending.values()), default=0.0)
-        cur.execute("SELECT coalesce(max(latency_s), 0), count(*) FROM file_ingest_log "
-                    "WHERE committed_at > %s", (self.last_check,))
+        cur.execute(
+            "SELECT coalesce(max(latency_s), 0), count(*) FROM file_ingest_log WHERE committed_at > %s",
+            (self.last_check,),
+        )
         worst_committed, n_committed = cur.fetchone()
         cur.execute("SELECT max(committed_at) FROM batch_ledger")
         last_batch = cur.fetchone()[0]
         self.last_check = t
         fresh = max(oldest_pending_age, float(worst_committed))
-        return {"freshness_s": round(fresh, 1), "pending_files": len(pending),
-                "oldest_pending_age_s": round(oldest_pending_age, 1),
-                "worst_committed_since_last_s": round(float(worst_committed), 1),
-                "committed_since_last": n_committed,
-                "last_batch_committed_at": last_batch,
-                "seconds_since_new_file": round((t - self.last_new_file).total_seconds(), 1)}
+        return {
+            "freshness_s": round(fresh, 1),
+            "pending_files": len(pending),
+            "oldest_pending_age_s": round(oldest_pending_age, 1),
+            "worst_committed_since_last_s": round(float(worst_committed), 1),
+            "committed_since_last": n_committed,
+            "last_batch_committed_at": last_batch,
+            "seconds_since_new_file": round((t - self.last_new_file).total_seconds(), 1),
+        }
 
     # -------------------------------------------------------------- output
     def send(self, subject, body):
@@ -124,23 +133,25 @@ class Monitor:
             log("email_failed", subject=subject, error=f"{type(e).__name__}: {e}")
 
     def body(self, m, headline):
-        return (f"{headline}\n\n"
-                f"Shopper numbers are {m.get('freshness_s', '?')} s behind (target: under {self.a.threshold:g} s).\n"
-                f"Files waiting to be loaded: {m.get('pending_files', '?')}"
-                f" (oldest waiting {m.get('oldest_pending_age_s', '?')} s)\n"
-                f"Last batch committed at: {m.get('last_batch_committed_at', '?')}\n"
-                f"Detail: {m.get('error', '')}\n\n"
-                f"Who acts: the on-call data engineer.\n"
-                f"First step: runbook.md, section 'Freshness alert fired' -> check the job is running "
-                f"(scripts/status.sh), then the last batch in the ledger and the job log.\n"
-                f"Monitor host: {socket.gethostname()}  time (UTC): {now():%Y-%m-%d %H:%M:%S}\n")
+        return (
+            f"{headline}\n\n"
+            f"Shopper numbers are {m.get('freshness_s', '?')} s behind (target: under {self.a.threshold:g} s).\n"
+            f"Files waiting to be loaded: {m.get('pending_files', '?')}"
+            f" (oldest waiting {m.get('oldest_pending_age_s', '?')} s)\n"
+            f"Last batch committed at: {m.get('last_batch_committed_at', '?')}\n"
+            f"Detail: {m.get('error', '')}\n\n"
+            f"Who acts: the on-call data engineer.\n"
+            f"First step: runbook.md, section 'Freshness alert fired' -> check the job is running "
+            f"(scripts/status.sh), then the last batch in the ledger and the job log.\n"
+            f"Monitor host: {socket.gethostname()}  time (UTC): {now():%Y-%m-%d %H:%M:%S}\n"
+        )
 
     # -------------------------------------------------------------- loop
     def step(self):
         try:
             m = self.measure()
             breach = m["freshness_s"] > self.a.threshold
-        except Exception as e:                      # DB down = can't prove freshness
+        except Exception as e:  # DB down = can't prove freshness
             self.conn = None
             m = {"error": f"{type(e).__name__}: {str(e).splitlines()[0][:200]}", "freshness_s": None}
             breach = True
@@ -150,10 +161,12 @@ class Monitor:
         quiet_for = (t - self.last_new_file).total_seconds()
         if not self.quiet and quiet_for > self.a.quiet_after and m.get("pending_files", 0) == 0:
             self.quiet = True
-            self.send("[Kloud Kart] FEED QUIET: no new shopper files",
-                      f"No new shopper-event file has landed for {quiet_for/60:.0f} minutes.\n"
-                      f"This is NOT a staleness alert: everything that arrived has been loaded.\n"
-                      f"If the shop is open, ask the web team whether the storefront export is running.\n")
+            self.send(
+                "[Kloud Kart] FEED QUIET: no new shopper files",
+                f"No new shopper-event file has landed for {quiet_for / 60:.0f} minutes.\n"
+                f"This is NOT a staleness alert: everything that arrived has been loaded.\n"
+                f"If the shop is open, ask the web team whether the storefront export is running.\n",
+            )
         elif self.quiet and quiet_for < self.a.interval * 2:
             self.quiet = False
             self.send("[Kloud Kart] FEED RESUMED", "New shopper-event files are landing again.\n")
@@ -168,22 +181,40 @@ class Monitor:
 
         if self.state == "OK" and self.breaches >= self.a.fire_after:
             self.state, self.fired_at, self.last_sent = "FIRING", t, t
-            self.send(f"[Kloud Kart] FIRING: shopper numbers stale ({m.get('freshness_s')} s > {self.a.threshold:g} s)",
-                      self.body(m, f"FIRING after {self.breaches} consecutive checks over {self.a.threshold:g} s."))
-        elif self.state == "FIRING" and breach and (t - self.last_sent).total_seconds() >= self.a.remind_every:
+            self.send(
+                f"[Kloud Kart] FIRING: shopper numbers stale ({m.get('freshness_s')} s > {self.a.threshold:g} s)",
+                self.body(m, f"FIRING after {self.breaches} consecutive checks over {self.a.threshold:g} s."),
+            )
+        elif (
+            self.state == "FIRING" and breach and (t - self.last_sent).total_seconds() >= self.a.remind_every
+        ):
             self.last_sent = t
-            self.send(f"[Kloud Kart] STILL FIRING ({(t - self.fired_at).total_seconds()/60:.0f} min): "
-                      f"shopper numbers {m.get('freshness_s')} s behind",
-                      self.body(m, f"Still firing since {self.fired_at:%H:%M:%S} UTC."))
+            self.send(
+                f"[Kloud Kart] STILL FIRING ({(t - self.fired_at).total_seconds() / 60:.0f} min): "
+                f"shopper numbers {m.get('freshness_s')} s behind",
+                self.body(m, f"Still firing since {self.fired_at:%H:%M:%S} UTC."),
+            )
         elif self.state == "FIRING" and self.healthy >= self.a.clear_after:
             dur = (t - self.fired_at).total_seconds()
-            self.send("[Kloud Kart] RESOLVED: shopper numbers fresh again",
-                      self.body(m, f"RESOLVED. Stale for {dur/60:.1f} min (fired {self.fired_at:%H:%M:%S} UTC), "
-                                   f"worst lag {self.peak:.0f} s."))
+            self.send(
+                "[Kloud Kart] RESOLVED: shopper numbers fresh again",
+                self.body(
+                    m,
+                    f"RESOLVED. Stale for {dur / 60:.1f} min (fired {self.fired_at:%H:%M:%S} UTC), "
+                    f"worst lag {self.peak:.0f} s.",
+                ),
+            )
             self.state, self.fired_at, self.peak = "OK", None, 0.0
 
-        log("check", state=self.state, breach=breach, consecutive_breaches=self.breaches,
-            consecutive_healthy=self.healthy, quiet=self.quiet, **m)
+        log(
+            "check",
+            state=self.state,
+            breach=breach,
+            consecutive_breaches=self.breaches,
+            consecutive_healthy=self.healthy,
+            quiet=self.quiet,
+            **m,
+        )
 
     def run(self):
         log("monitor_started", **{k: v for k, v in vars(self.a).items()})
