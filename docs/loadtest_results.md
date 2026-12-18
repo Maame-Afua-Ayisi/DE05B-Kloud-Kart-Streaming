@@ -95,7 +95,7 @@ The generator achieved the asked rate at every step except the last simple step 
 
 ### Simple Python ingester, shared Windows folder, 5 s poll
 
-There is no warm-up to leave out: the steady-state and all-files figures differ by less than 1 s.
+Up to 1,000 events/s there is no warm-up to leave out: the steady-state and all-files figures differ by less than 1 s. At 2,000 events/s, past the breaking point, they do not (median 476.7 s all files, 544.7 s steady state; `evidence/loadtest_simple.csv`).
 
 | Asked events/s | Files | Median | p95 | Worst | Files over 30 s | Target met? |
 |---|---|---|---|---|---|---|

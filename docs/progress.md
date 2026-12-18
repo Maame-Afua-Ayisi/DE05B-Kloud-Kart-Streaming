@@ -14,7 +14,7 @@ Cohort: `cohort_1` · Machine: see [machine.md](machine.md) · Stretch (Kafka): 
 | 7 | `docs/client_memo.md` (memo to Nana) | done: one page (rendered to A4, 11 pt: 1 page, 462 words), no tool names (checked by scan), re-upload yes/no, right-size answer, could-not-verify list | [client_memo.md](client_memo.md) |
 | 8 | One improvement beyond the brief: `docs/improvement.md` + the thing built | done: conversion watch fired 2 min 55 s after a simulated stall, resolved after recovery, 0 false alarms, reconcile 13/13 | [improvement.md](improvement.md), [evidence/improvement_demo/](../evidence/improvement_demo/) |
 | S | Stretch: folder → Kafka + ADR-007 | not decided | |
-| + | Extra (not in the brief): live read-only dashboard, `jobs/dashboard/`, http://localhost:8050 (started by `run_all.py up`) | done: shows fresh, stale (81 s, 27 files waiting, FIRING email listed) and catch-up on a deliberate 94 s stop; reconcile 13/13 | [../evidence/dashboard_demo/NOTE.md](../evidence/dashboard_demo/NOTE.md) |
+| + | Extra (not in the brief): live read-only dashboard, `jobs/dashboard/`, http://localhost:8050 (started by `run_all.py up`) | done: shows fresh, stale (81 s, 27 files waiting, FIRING email listed) and catch-up on a deliberate 96 s stop; reconcile 13/13 | [../evidence/dashboard_demo/NOTE.md](../evidence/dashboard_demo/NOTE.md) |
 
 ## Open decisions / assumptions logged
 

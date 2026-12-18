@@ -34,7 +34,7 @@ Nana asked, fairly, whether Kloud Kart has "big data". A developer proposed poll
 | Design | Median | p95 |
 |---|---|---|
 | Spark | 6.7 s | 9.1 s |
-| Plain Python ingester | 4.0 s | 6.3 s |
+| Plain Python ingester | 4.0 s | 6.4 s |
 
 Every step of every design reconciled exactly against the feed.
 
@@ -83,7 +83,7 @@ The Spark job stays in the repo, tested and able to take over on the same tables
   - About 50× less memory.
   - No warm-up breach after a restart.
   - Only one progress record: the database's own file log.
-  - A component an on-call teammate can read in one sitting (112 lines).
+  - A component an on-call teammate can read in one sitting (188 lines).
 - **What this costs:**
   - A second ingestion program to maintain alongside the Spark job, kept as the fallback.
   - Drill 1 was rehearsed on both engines, Drill 2 only on Spark. The plain ingester was killed twice while its database write was running (2026-12-18, 08:12:36 and 08:14:10 UTC). Each time the batch rolled back, its 11 files were re-read once after the restart, and reconcile passed 13/13 ([drill1_simple_20261218T081227Z](../../evidence/drill1_simple_20261218T081227Z/), [drill1_simple_20261218T081402Z](../../evidence/drill1_simple_20261218T081402Z/)).

@@ -44,7 +44,7 @@ Evidence folder: [evidence/drill2_v2_20261217T134609Z/](../evidence/drill2_v2_20
 ## Detection
 
 - **How:** the freshness alert (email to on-call). Reconciliation then confirmed that the problem was "not consuming" rather than "consuming wrongly".
-- **Time to detect:** 57 s from the last scoreboard update (13:46:06 → 13:47:03). The alert is designed to fire after two checks, 15 s apart, both finding numbers over 30 s stale. So 45–75 s is the expected range.
+- **Time to detect:** 57 s from the last scoreboard update (13:46:06 → 13:47:03). The alert is designed to fire after two checks, 15 s apart, both finding numbers over 30 s stale. So 45–60 s is the expected range (ADR-005: worst case about 60 s).
 - **Time to diagnose:** about 6 minutes after the alert (13:47:03 → 13:53:20).
 - **Time to recover:** about 30 s after diagnosis (13:53:20 → the catch-up commit before 13:53:50).
 - The deployment script itself did **not** detect the failure: it reported success at 13:48:28.

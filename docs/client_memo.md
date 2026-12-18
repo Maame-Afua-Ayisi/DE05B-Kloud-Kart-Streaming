@@ -33,5 +33,5 @@ Counted naively, the feed would mislead you: a re-upload like last month's adds 
 
 - **Finance's own books.** The numbers match the feed exactly; I have not seen Finance's records.
 - **The real feed.** All tests used a simulator; the real feed may have other problems.
-- **Long busy periods.** High-volume tests lasted 3 minutes, and one 20-minute test slowed for a reason I could not pin down. Before the sale, test for as long as the sale.
+- **Long busy periods.** High-volume tests lasted 3 minutes, and both 20-minute tests slowed for a reason I could not pin down. Before the sale, test for as long as the sale.
 - **The surprise drills.** I rehearsed both recovery drills; the unannounced ones are to come.
