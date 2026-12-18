@@ -25,9 +25,37 @@ The replay added 16,018 rows and **zero** new events under my rules.
 | Flash sale | `python event_generator.py --cohort cohort_1 --out landing_explore/flash --minutes 5 --flash-sale --emit-truth landing_explore/truth_flash.json` | 10:48:20 to 10:53:20 |
 | Partial-write watch | `python tools/watch_partial_writes.py landing_explore/partial --seconds 75` during a `--no-wait --max-batches 1500` run | 10:52:49 |
 
-- **Analysis tools.** [`tools/analyse_feed.py`](../tools/analyse_feed.py) (line reconciliation and defect counts) and [`tools/revenue_impact.py`](../tools/revenue_impact.py) (effect of each defect if unhandled). Both use [`jobs/core/parsing.py`](../jobs/core/parsing.py), the same rules the pipeline and the reconciler use.
+- **Analysis tools.** [`tools/inspect_schema.py`](../tools/inspect_schema.py) (raw column-by-column profile, independent of the pipeline's code), [`tools/analyse_feed.py`](../tools/analyse_feed.py) (line reconciliation and defect counts) and [`tools/revenue_impact.py`](../tools/revenue_impact.py) (effect of each defect if unhandled). Both use [`jobs/core/parsing.py`](../jobs/core/parsing.py), the same rules the pipeline and the reconciler use.
 - **Outputs.** [normal](../evidence/feed_analysis_normal.md) · [normal + replay](../evidence/feed_analysis_normal_plus_replay.md) · [flash](../evidence/feed_analysis_flash.md) · [revenue impact](../evidence/revenue_impact_normal_plus_replay.md) · [partial-write watch](../evidence/partial_watch.txt) · per-file JSON in `evidence/`.
 - **Percentages.** All are of the normal run's 31,657 data rows unless stated otherwise.
+
+## Schema inspection
+
+What each column actually contains, from the raw text alone. Run on 2026-12-18, after the rules below were written, on the same samples they were built from; it confirms them and adds the points at the end. No cleaning, no type conversion, and not the pipeline's parsing code, so it is an independent check on it. Produced by [`tools/inspect_schema.py`](../tools/inspect_schema.py), output in [evidence/schema_inspection.md](../evidence/schema_inspection.md). The figures below are the normal run (31,657 data rows); the flash sale has the same columns, values and formats at similar rates.
+
+**File structure.** The documented header (12 columns) is on 391 of 400 files; 9 have none. 6 headers carry a 13th column, `ab_variant`, which appears on 477 rows. 31,101 rows have the expected 12 fields and 79 have 4 to 11, all cut short at the end. No blank lines and no row with more than 13 fields. 113 values are quoted because they contain a comma (`"Accra, Greater Accra"` and the other 71 suffixed cities, and `"1,240.00"` ×41).
+
+| Column | Lands in (`raw_events`) | Blank | What the raw values are | Covered by |
+|---|---|---:|---|---|
+| `event_id` | `event_id`, primary key | 0 | All 31,657 are `e-` + 13 hex. 31,324 distinct: 333 rows repeat an earlier id (329 duplicates among valid rows = 228 exact + 101 re-sent, plus 4 repeats on rows quarantined first) | F-01, F-14 |
+| `event_time` | `event_time` (+ `event_date`) | 19 | Four shapes: `YYYY-MM-DD HH:MM:SS` 25,276; ISO `…T…+00:00` 4,098; 13-digit epoch ms 1,726; `DD/MM/YYYY HH:MM` 519. Plus `not_a_date` ×19. **51 of the first shape are impossible dates** (`0000-00-00 00:00:00` ×30, `2026-13-45 99:99:99` ×21): right shape, wrong value | F-05, F-06 |
+| `session_id` | `session_id` | 127 | `s-` + 10 hex otherwise | F-13 |
+| `customer_id` | `customer_id` (NULL = guest) | 13,387 (42.3%) | `c-` + 6 digits otherwise | "Looked wrong": guests |
+| `product_id` | `product_id` + `product_known` | 126 | All integers; 31,422 inside the 9001–9026 catalogue, 97 outside (up to 59,891) | F-11 |
+| `category` | `category` | 0 | 9 spellings of 4 categories: case variants, `phones & accessories`, and `Groceries ` with a trailing space (29) | F-10 |
+| `event_type` | `event_type` (3 allowed) | 0 | 11 spellings: views 4 (`view`, `product_view`, `View`, `PAGE_VIEW`), carts 3, purchases 4 (`purchase`, `PURCHASE`, `Purchase`, `checkout`) | F-03 |
+| `quantity` | `quantity` (> 0) | 0 | All integers: 1 ×30,127, 2 ×844, 3 ×363, 5 ×105, and 0 / −1 / −2 ×175. Never 4 | F-07 |
+| `unit_price` | `unit_price_ghs` + `price_raw` | 41 | 31,040 with 2 decimals; 362 integers; 159 not numbers (`GHS 240.00` ×49, `1,240.00` ×41, `null` ×35, `N/A` ×34) | F-02, F-08 |
+| `currency` | `currency_raw` | 0 | Only `GHS` (31,228) and `GHp` (365). **Every integer price is on a `GHp` row and no `GHS` price is an integer**: the currency column reliably marks pesewas | F-02 |
+| `device` | `device` | 0 | 4 values: `android` (50%), `desktop`, `mobile_web`, `ios`. Clean | none needed |
+| `city` | `city` | 0 | 9 cities, each also seen with `, Greater Accra` appended (72 rows) | F-12; Lagos under "Looked wrong" |
+| `ab_variant` (13th) | `ab_variant` | 158 of 477 | `A` or `B` | F-09 |
+
+**What the inspection added to the findings:**
+- **A shape check is not enough for dates.** 51 impossible timestamps have a perfectly normal shape; only a strict parse of each value catches them. The pipeline parses strictly (F-06).
+- **The price unit can be trusted from the currency column.** The 362 integer prices and the `GHp` rows line up exactly; 3 `GHp` rows have an unusable price instead. Converting by currency, not by guessing from size, is safe (F-02).
+- **Lines must be split as CSV, not on commas.** The 113 quoted values contain a comma; splitting on `,` would shift every later column on those rows. The parser uses a CSV reader (`split_line` in `jobs/core/parsing.py`).
+- **`device` and the ids are clean.** Every `event_id`, `session_id` and `customer_id` present has its documented shape, so no id rule beyond "blank" is needed.
 
 ## Reconciliation
 
