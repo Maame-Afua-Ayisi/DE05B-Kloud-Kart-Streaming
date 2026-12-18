@@ -2,7 +2,7 @@
 
 - **Status:** Accepted, pending Nana's sign-off (it changes what she is paying to run)
 - **Date:** 2026-12-18
-- **Decision owner:** Pipeline engineer (author of this repo)
+- **Decision owner:** Maame Afua Ayisi, pipeline engineer
 
 ## Context
 

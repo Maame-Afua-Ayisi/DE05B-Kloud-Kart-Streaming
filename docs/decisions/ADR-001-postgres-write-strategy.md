@@ -2,7 +2,7 @@
 
 - **Status:** Accepted
 - **Date:** 2026-12-17
-- **Decision owner:** Pipeline engineer (author of this repo)
+- **Decision owner:** Maame Afua Ayisi, pipeline engineer
 
 ## Context
 
