@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-promo_scenario.py - SIMULATION for the conversion-watch demo (improvement.md).
+promo_scenario.py - SIMULATION for the conversion-watch demo (docs/improvement.md).
 
 Runs the real generator into a staging folder and forwards each finished file
 into landing (atomic rename). Between --bad-from and --bad-to minutes into the

@@ -2,7 +2,7 @@
 """
 conversion_watch.py - "shoppers are adding to cart but not buying" alert.
 
-The improvement beyond the brief (improvement.md). Last month's phone-accessories
+The improvement beyond the brief (docs/improvement.md). Last month's phone-accessories
 flash sale: carts filled, checkouts didn't, and nobody saw it until the next
 morning. This watches the live scoreboard and emails the moment a category's
 cart -> purchase rate collapses against its own recent normal.

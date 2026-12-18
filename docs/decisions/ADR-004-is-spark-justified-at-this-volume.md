@@ -8,7 +8,7 @@
 
 Nana asked, fairly, whether Kloud Kart has "big data". A developer proposed polling the folder every minute. The brief asks for a verdict that follows from measurements, gives the simpler design a fair hearing, and names the volume at which the answer flips.
 
-**Volume** (from [volume_translation.txt](../evidence/volume_translation.txt)):
+**Volume** (from [volume_translation.txt](../../evidence/volume_translation.txt)):
 
 | Situation | Events/s |
 |---|---|
@@ -18,9 +18,9 @@ Nana asked, fairly, whether Kloud Kart has "big data". A developer proposed poll
 
 **Freshness bar:** 30 s from a file landing to its rows being queryable.
 
-**Hardware:** one laptop-class machine, with the processing container pinned to 2 CPUs and 4 GB ([machine.md](../docs/machine.md)). There is no cloud budget.
+**Hardware:** one laptop-class machine, with the processing container pinned to 2 CPUs and 4 GB ([machine.md](../machine.md)). There is no cloud budget.
 
-**Measurements:** [loadtest_results.md](../docs/loadtest_results.md) has all of them. Both designs share one parsing module and one transactional writer, so they give the same duplicate guarantees and produce identical tables. The only difference is how files are found and read.
+**Measurements:** [loadtest_results.md](../loadtest_results.md) has all of them. Both designs share one parsing module and one transactional writer, so they give the same duplicate guarantees and produce identical tables. The only difference is how files are found and read.
 
 | Design | Holds 30 s up to | Breaks by | Memory | CPU at today's rate |
 |---|---|---|---|---|
@@ -86,7 +86,7 @@ The Spark job stays in the repo, tested and able to take over on the same tables
   - A component an on-call teammate can read in one sitting (112 lines).
 - **What this costs:**
   - A second ingestion program to maintain alongside the Spark job, kept as the fallback.
-  - Drill 1 was rehearsed on both engines, Drill 2 only on Spark. The plain ingester was killed twice while its database write was running (2026-12-18, 08:12:36 and 08:14:10 UTC). Each time the batch rolled back, its 11 files were re-read once after the restart, and reconcile passed 13/13 ([drill1_simple_20261218T081227Z](../evidence/drill1_simple_20261218T081227Z/), [drill1_simple_20261218T081402Z](../evidence/drill1_simple_20261218T081402Z/)).
+  - Drill 1 was rehearsed on both engines, Drill 2 only on Spark. The plain ingester was killed twice while its database write was running (2026-12-18, 08:12:36 and 08:14:10 UTC). Each time the batch rolled back, its 11 files were re-read once after the restart, and reconcile passed 13/13 ([drill1_simple_20261218T081227Z](../../evidence/drill1_simple_20261218T081227Z/), [drill1_simple_20261218T081402Z](../../evidence/drill1_simple_20261218T081402Z/)).
   - For the plain ingester a scoreboard change is simpler than Drill 2: there is no checkpoint to retire. You stop it, add and backfill the new table, and start it with the new `--scoreboards` list. This has not been rehearsed.
   - Some runbook sections (checkpoints, Drill 2's checkpoint handling) are Spark-specific and would need a plain-ingester version.
 - **What it costs the client if I am wrong:**

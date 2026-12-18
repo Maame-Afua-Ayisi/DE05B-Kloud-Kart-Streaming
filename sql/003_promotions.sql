@@ -1,5 +1,5 @@
 -- 003_promotions.sql: promotion calendar read by jobs/alerts/conversion_watch.py
--- (improvement.md). The marketing team adds a row per category per promotion;
+-- (docs/improvement.md). The marketing team adds a row per category per promotion;
 -- the "carts not converting" email then says which promotion is running.
 CREATE TABLE IF NOT EXISTS promotions (
     name       text        NOT NULL,

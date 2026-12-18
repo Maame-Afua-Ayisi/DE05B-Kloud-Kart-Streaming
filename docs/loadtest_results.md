@@ -16,7 +16,7 @@
 - **Questions this report answers:**
   1. Where does each design break?
   2. How much headroom is there over 64.9 events/s?
-  3. Is Spark needed at all? The verdict is in [ADR-004](../decisions/ADR-004-is-spark-justified-at-this-volume.md).
+  3. Is Spark needed at all? The verdict is in [ADR-004](decisions/ADR-004-is-spark-justified-at-this-volume.md).
 
 ## Method
 

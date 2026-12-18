@@ -55,10 +55,9 @@ SELECT * FROM daily_purchases;             -- Finance figure per UTC day, provis
 | `sql/` | schema | tables and views, applied in order by `scripts/apply_sql.sh` |
 | `scripts/` | operations | start/stop/status, monitor, load test (`loadtest.sh`), latency run, drill rehearsals (`drill1_rehearse.sh`, `drill1_simple.sh`, `drill2_ship.sh`), improvement demo (`improvement_demo.sh`) |
 | `tools/` | analysis | feed analysis, partial-write watcher, stats sampling, scenario simulator |
-| `decisions/` | decisions | ADR-001 to ADR-005 |
-| `docs/` | reports | data findings, latency report, load test results, runbook, post-mortem, machine, progress checklist |
+| `docs/` | all documents | data findings, latency report, load test results, runbook, post-mortem, machine, progress checklist; `client_memo.md` (memo to Nana) and `improvement.md` (improvement beyond the brief) |
+| `docs/decisions/` | decisions | ADR-001 to ADR-005 |
 | `evidence/` | proof | every run's raw output, linked from the reports |
-| `client_memo.md`, `improvement.md` | for Nana | the memo; the improvement beyond the brief |
 
 [jobs/README.md](jobs/README.md) shows how the job files depend on each other.
 

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Demo of the improvement (improvement.md): the "carts filling, nobody buying" alert.
+# Demo of the improvement (docs/improvement.md): the "carts filling, nobody buying" alert.
 # SIMULATION: tools/promo_scenario.py withholds one category's purchase rows for a
 # window of minutes, the rest of the feed is untouched. Clean test state first.
 #   scripts/improvement_demo.sh

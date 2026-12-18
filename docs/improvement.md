@@ -22,7 +22,7 @@ What was missing is someone, or something, watching the *meaning* of the numbers
 
 **The email is written for the person who can act.** It says what happened in numbers, who acts (the promotions lead for that category) and the first thing to check (is the offer showing at checkout: price, coupon, stock, delivery fee; then whether to deepen the discount).
 
-**Demo, reproducible with `scripts/improvement_demo.sh`.** Evidence: [evidence/improvement_demo/](evidence/improvement_demo/).
+**Demo, reproducible with `scripts/improvement_demo.sh`.** Evidence: [evidence/improvement_demo/](../evidence/improvement_demo/).
 - **The simulation (clearly labelled):** `tools/promo_scenario.py` runs the real generator and passes its files into the landing folder unchanged, except between minutes 12 and 19, when it **holds back Phones and Accessories purchases**. That's "carts fill, nobody buys". Everything else is untouched; 90 purchase rows were held back in total.
 - **Settings:** the watch ran with demo-scale windows (last 5 minutes vs the 10 before, checks every 30 s) so the demo fits in 26 minutes. All other thresholds were the defaults.
 
@@ -53,7 +53,7 @@ Across 224 category checks, the 13 breaches were all Phones and Accessories, all
   - 69 lines for the simulation used to test it
   - 49 lines for the demo script
   - about two hours including the demo
-- **Running cost:** one query per check against the scoreboard. Measured: **median 0.4 ms**, worst 2.5 ms, over 356 scoreboard rows (20 runs, default windows; [query_cost.txt](evidence/improvement_demo/query_cost.txt)). It runs as its own small process. If it stops, the scoreboard and the freshness alert are unaffected.
+- **Running cost:** one query per check against the scoreboard. Measured: **median 0.4 ms**, worst 2.5 ms, over 356 scoreboard rows (20 runs, default windows; [query_cost.txt](../evidence/improvement_demo/query_cost.txt)). It runs as its own small process. If it stops, the scoreboard and the freshness alert are unaffected.
 - **Operating cost:**
   - Marketing has to add a row per promotion. Without one the alert still works; it just doesn't name the promotion.
   - Someone has to own the email.
