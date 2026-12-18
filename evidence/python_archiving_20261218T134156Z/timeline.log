@@ -1,0 +1,20 @@
+2026-12-18T13:41:56.482Z reset (test data only)
+reset done: tables empty, landing empty, checkpoint(s) stream_v1 removed
+started simple_v1; log: checkpoints/logs/simple_v1.log
+2026-12-18T13:42:04.117Z generator start: --cohort cohort_1 --minutes 10
+2026-12-18T13:46:04.372Z Drill 1 kill -9 mid-write (scripts/drill1_kill_python_ingester.sh)
+2026-12-18T13:47:02.014Z drill1 result: RESULT: PASS (13/13 checks)
+2026-12-18T13:52:06.599Z generator end
+2026-12-18T13:52:15.788Z reconcile after run: RESULT: PASS (13/13 checks)
+2026-12-18T13:52:16.886Z counts after run (landing,archived): 0,200
+2026-12-18T13:52:17.001Z sweep test: put one already-committed file back into landing, restart
+2026-12-18T13:52:20.527Z copied back: events_000002_20261218T134204.csv; counts now: 1,200
+started simple_v1; log: checkpoints/logs/simple_v1.log
+{"ts": "2026-12-18T13:52:29.123+00:00", "event": "simple_ingester_started", "query": "simple_v1", "poll_s": 5.0, "settle_s": 1.0, "already_done": 200, "next_batch": 118, "archive_dir": "/opt/kloudkart/checkpoints/landing_archive", "swept_to_archive": 1}
+2026-12-18T13:52:44.791Z sweep: raw_events before=15363 after=15363; counts now: 0,200
+2026-12-18T13:52:50.779Z final reconcile: RESULT: PASS (13/13 checks)
+files=200 rows=15639 landed 2026-12-18 13:42:04.84291+00 .. 2026-12-18 13:52:03.480019+00
+landed->queryable s: p50=3.47 p95=5.84 p99=12.55 max=18.54 min=1.17
+files over 30 s: 0 (0.00%)
+archive_failed lines in log: 0
+2026-12-18T13:52:53.207Z done; evidence in evidence/python_archiving_20261218T134156Z

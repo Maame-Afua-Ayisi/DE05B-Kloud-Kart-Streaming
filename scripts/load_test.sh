@@ -14,13 +14,14 @@ export MSYS_NO_PATHCONV=1
 ENGINE=${ENGINE:-spark}; STEP_MIN=${STEP_MIN:-3}; MAXF=${MAXF:-1000}; POLL=${POLL:-5}
 DRAIN_MAX=${DRAIN_MAX:-600}; FS=${FS:-bind}
 TAG=$ENGINE; [ "$ENGINE" = simple ] && [ "$POLL" != 5 ] && TAG=${TAG}_poll$POLL; [ "$FS" = volume ] && TAG=${TAG}_volume
+[ -n "${TAG_SUFFIX:-}" ] && TAG=${TAG}_$TAG_SUFFIX   # e.g. TAG_SUFFIX=archive: a re-test that must not overwrite earlier results
 ROOT=evidence/loadtest_$TAG; mkdir -p "$ROOT"
 CSV=evidence/loadtest_$TAG.csv
 if [ "$FS" = volume ]; then
   export LANDING_DIR=spark_landing          # compose: mount the named volume at /opt/kloudkart/landing
   IN=/opt/kloudkart/landing/in; ARCH=/opt/kloudkart/landing/archive   # same filesystem, archive not under the source
   docker compose up -d spark >/dev/null 2>&1
-  JOBFS="--landing $IN --archive-dir $ARCH"; RECFS="--landing $IN --archive $ARCH"; SIMPLEFS="--landing $IN"
+  JOBFS="--landing $IN --archive-dir $ARCH"; RECFS="--landing $IN --archive $ARCH"; SIMPLEFS="--landing $IN --archive-dir $ARCH"
 else
   unset LANDING_DIR; docker compose up -d spark >/dev/null 2>&1   # back to the bind mount from .env if it was switched
   IN=landing; JOBFS=""; RECFS=""; SIMPLEFS=""

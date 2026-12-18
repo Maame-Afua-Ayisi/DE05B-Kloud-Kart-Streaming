@@ -1,0 +1,7 @@
+FIRST VERSION of the plain ingester's archiving (superseded; kept as evidence).
+It archived to checkpoints/landing_archive, a different mount from landing/, so
+each move was a copy + delete. This 10-minute normal run passed (reconcile 13/13,
+p95 5.84 s, sweep test OK), but a 1,000 events/s load step with the same version
+then failed freshness: see evidence/loadtest_simple_archive/NOTE.md.
+The fixed version (archive to landing/_archive, a rename) is
+evidence/python_archiving_20261218T140502Z.

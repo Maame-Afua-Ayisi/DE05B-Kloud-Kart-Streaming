@@ -58,8 +58,9 @@ def read_feed(folders, committed: set[str] | None):
         found = {}
         for d in folders:
             if d and Path(d).is_dir():
-                # the archive keeps each file's full source path below it, so search recursively
-                for p in (Path(d).rglob("events_*.csv") if d == args_archive[0] else Path(d).glob("events_*.csv")):
+                # archives (Spark keeps each file's full source path below it) are searched recursively;
+                # landing only at its top level, so landing/_archive is read as an archive, not as landing
+                for p in (Path(d).rglob("events_*.csv") if d in args_archive[0] else Path(d).glob("events_*.csv")):
                     found.setdefault(p.name, p)   # a file being archived can briefly exist in both places
         return found
 
@@ -178,7 +179,7 @@ def run_checks(conn, args, specs) -> tuple[Report, dict]:
         db_now = cur.fetchone()[0]
 
     committed = set(logged)
-    per_file, valid, quarantine = read_feed([args.landing, args.archive], committed)
+    per_file, valid, quarantine = read_feed([args.landing, *sorted(args_archive[0])], committed)
     print(f"# {dt.datetime.now(UTC):%Y-%m-%dT%H:%M:%SZ} query={args.query} files on disk={len(per_file)} "
           f"committed={len(committed)} expected valid events={len(valid)} expected quarantined={len(quarantine)}",
           flush=True)
@@ -340,7 +341,8 @@ def main():
     args = ap.parse_args()
     specs = [SB.get(s) for s in args.scoreboards.split(",")]
     args.queries = args.query.split(",")
-    args_archive[0] = args.archive
+    # Spark archives to --archive; the plain ingester to landing/_archive (a rename on the same mount)
+    args_archive[0] = {args.archive, os.path.join(args.landing, "_archive")}
 
     import psycopg
     conn = psycopg.connect(application_name="kloudkart_reconcile")

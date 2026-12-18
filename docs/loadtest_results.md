@@ -108,6 +108,16 @@ There is no warm-up to leave out: the steady-state and all-files figures differ 
 | 1,000 | 2,232 | 7.4 s | 12.3 s | 15.8 s | 0 | **Yes** |
 | 2,000 (achieved 1,881) | 4,195 | 477 s | 590 s | 599 s | 4,053 | **No**: backlog of 3,618 files, not drained in 300 s |
 
+**Re-test after adding archiving (2026-12-18).** The table above ran with processed files left in `landing/`, so every 5-second poll re-listed a folder that grows all day. A 20,000-file folder takes 17.8 s to list on the shared folder (listing cost, below): at one file every 3 s that is under a day of files, a slowdown the 3-minute steps could not show. The ingester now moves each file to `landing/_archive/` once its batch has committed. A first version moved files to `checkpoints/` instead, a different mount, so each move was a copy and failed freshness at 1,000 events/s; the fixed version renames within the same mount.
+
+| 1,000 events/s, shared folder, 5 s poll | p95 (all files) | Worst | Files over 30 s | Reconcile |
+|---|---|---|---|---|
+| Before archiving (row above) | 12.3 s | 15.8 s | 0 | 13/13 |
+| Archiving to another mount (copy + delete), superseded | 220.4 s | 231.0 s | 1,702 of 2,231 | 13/13 |
+| **Archiving to `landing/_archive` (rename), current** | **9.7 s** | **12.3 s** | **0 of 2,232** | **13/13** |
+
+A 10-minute normal run of the current version: p95 6.0 s, at most 4 files in `landing/` at any time, a kill -9 mid-write recovered with reconcile 13/13, and a committed file put back in `landing/` was archived at restart without being counted again. Evidence: [loadtest_simple_archive/NOTE.md](../evidence/loadtest_simple_archive/NOTE.md), [python_archiving_20261218T140502Z/](../evidence/python_archiving_20261218T140502Z/).
+
 ### Simple Python ingester, 60 s poll (the developer's proposal)
 
 | Asked events/s | Files | Median | p95 | Worst | Files over 30 s | Target met? |

@@ -64,10 +64,11 @@ bash scripts/stop_python_ingester.sh                       # stop it
 docker compose exec spark python3 /opt/kloudkart/jobs/checks/reconcile.py --query simple_v1 --wait-idle 120
 ```
 
-- **It has no checkpoint.** "What's done" is the `file_ingest_log` table, read at start-up, so there is nothing to delete or archive.
+- **It has no checkpoint.** "What's done" is the `file_ingest_log` table, read at start-up, so there is nothing to delete.
+- **It moves each file out of `landing/` once its batch has committed**, into `landing/_archive/` (a rename on the same disk; the streaming job, which archives to `checkpoints/landing_archive/`, ignores folders starting with `_`). So the top level of `landing/` only ever holds files not yet loaded, and a file still in `landing/` minutes after it arrived means the ingester is behind or stopped. If it crashed between saving a batch and moving the files, the next start moves them (`swept_to_archive` in its first log line). **Never delete the archive while a day is provisional**: `reconcile.py` reads it to prove the day's counts.
 - **Its Drill 1** is the same as section 5: kill it, start it, reconcile. Rehearsed twice with `scripts/drill1_kill_python_ingester.sh`, both 13/13.
 - **Its Drill 2:** stop it, create and backfill the new table (steps 3–4 in section 6), then start it with `--scoreboards "v1,<spec>"`. This has not been rehearsed.
-- **The monitor and `status.sh`** count a file as loaded whichever engine committed it. Use `bash scripts/status.sh python` for the ingester's ledger and latency. Its job-process line only knows the streaming job, so check the process with `docker compose exec spark pgrep -af simple_ingester`.
+- **The monitor and `status.sh`** count a file as loaded whichever engine committed it. Use `bash scripts/status.sh python` for the ingester's ledger and latency. Its job-process line only knows the streaming job, so check the process with `docker compose exec spark pgrep -af python_ingester`.
 
 ## 3. Healthy, stuck or dead?
 

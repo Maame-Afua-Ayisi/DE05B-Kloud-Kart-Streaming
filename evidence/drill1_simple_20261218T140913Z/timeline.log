@@ -1,0 +1,11 @@
+2026-12-18T14:09:13.296Z rehearsal start, query=simple_v1
+2026-12-18T14:09:16.952Z KILL -9 sent (inside the container) to pid(s) 13158 13164
+2026-12-18T14:09:20.962Z state after kill: ledger newest batch=47 ; files logged=79 ; writer DB sessions still open=0
+2026-12-18T14:09:21.085Z IN FLIGHT: batch 48 was being written; its transaction rolled back, so none of its files are in file_ingest_log -> the restart re-reads them
+raw_events rows at kill: 6173
+2026-12-18T14:09:27.418Z RESTART: scripts/start_python_ingester.sh
+started simple_v1; log: checkpoints/logs/simple_v1.log
+{"ts": "2026-12-18T14:09:31.269+00:00", "event": "batch_committed", "batch_id": 48, "files": 7, "data_rows": 546, "quarantined": 2, "inserted": 535, "duplicates": 9, "windows": 24, "max_landed_to_commit_s": 20.48, "archived": 7, "took_s": 0.29}
+2026-12-18T14:09:56.785Z reconcile
+RESULT: PASS (13/13 checks)
+2026-12-18T14:10:08.533Z rehearsal end
