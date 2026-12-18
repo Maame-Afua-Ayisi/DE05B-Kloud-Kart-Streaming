@@ -28,7 +28,7 @@ storefront ──CSV files every ~3 s──▶ landing/            (host folder,
 
 ## 2. Start, stop, status
 
-**Start everything from cold** (after a reboot, for example):
+**Start everything from cold** (after a reboot, for example): `python run_all.py up` does all of the steps below in order and stops at the first failure with a hint (`--engine python` for the plain ingester). To do it by hand:
 
 ```bash
 docker compose up -d --build          # db + spark containers

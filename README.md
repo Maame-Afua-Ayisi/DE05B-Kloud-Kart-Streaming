@@ -4,33 +4,33 @@ A Spark Structured Streaming job that picks up the storefront's CSV micro-batche
 
 ## Reproduce end to end
 
-Needs Docker (Desktop) and Python 3 on the host. On Windows, use **Git Bash**.
+Needs Docker (Desktop) and Python 3 on the host. On Windows, also Git for Windows: the scripts run in **Git Bash**, and `run_all.py` finds it by itself.
 
 ```bash
 # 1. credentials: copy the template and fill in the two passwords yourself (never commit .env)
 cp .env.example .env
 
-# 2. containers: PostgreSQL + Spark 4.1.3 (2 CPUs, 4 GB)
-docker compose up -d --build
+# 2. everything, in order: containers -> wait for the database -> schema -> Spark ingester -> freshness alert -> status
+python run_all.py up                    # add --engine python for the plain Python ingester (ADR-004)
 
-# 3. schema: every table and view the job writes or reads (idempotent)
-bash scripts/apply_sql.sh
-
-# 4. the streaming job (spark-submit inside the spark container, detached)
-bash scripts/start_spark_ingester.sh v1
-#    the same thing by hand:
-#    docker compose exec spark spark-submit /opt/kloudkart/jobs/ingest/spark_ingester.py --version v1
-
-# 5. the feed
+# 3. the feed
 python event_generator.py --cohort <your-cohort> --out ./landing
+
+# 4. proof: every event, quarantined line and scoreboard window checked against the files
+docker compose exec spark python3 /opt/kloudkart/jobs/checks/reconcile.py --wait-idle 120
 ```
 
-Then:
+Afterwards: `python run_all.py status` (health at a glance), `python run_all.py down` (stop the ingester and the alert; data kept), `python run_all.py down --containers` (stop the containers too; volumes kept). Freshness alerts arrive at http://localhost:8025.
+
+**What `run_all.py up` runs, step by step** (each step works on its own, for example to recover a single piece; runbook section 2):
 
 ```bash
-bash scripts/status.sh                                   # health at a glance
-bash scripts/start_freshness_alert.sh                            # freshness alert -> http://localhost:8025
-docker compose exec spark python3 /opt/kloudkart/jobs/checks/reconcile.py --wait-idle 120   # proof: PASS/FAIL
+docker compose up -d --build                 # containers: PostgreSQL + Spark 4.1.3 (2 CPUs, 4 GB)
+bash scripts/apply_sql.sh                    # schema: every table and view, safe to repeat
+bash scripts/start_spark_ingester.sh v1      # the streaming job, detached; waits until it has really started
+#    the same by hand: docker compose exec spark spark-submit /opt/kloudkart/jobs/ingest/spark_ingester.py --version v1
+bash scripts/start_freshness_alert.sh        # freshness alert in its own container + Mailpit
+bash scripts/status.sh                       # health at a glance
 ```
 
 Query the scoreboard (e.g. `docker compose exec db psql -U kloudkart -d kloudkart`; psql uses the container's local socket, so no password is typed):
@@ -47,6 +47,7 @@ SELECT * FROM daily_purchases;             -- Finance figure per UTC day, provis
 
 | Path | Role | What |
 |---|---|---|
+| `run_all.py` | start here | brings everything up / down in order, or reports status (`up`, `down`, `status`) |
 | `jobs/core/` | shared rules | `parsing.py` (cleaning and quarantine rules, in Python and as the Spark mirror), `batch_writer.py` (one transaction per batch), `scoreboard.py` (recompute touched windows) |
 | `jobs/ingest/` | the two engines | `spark_ingester.py` (Spark Structured Streaming); `python_ingester.py` (plain Python, **recommended in ADR-004**, start with `scripts/start_python_ingester.sh`) |
 | `jobs/alerts/` | watching | `freshness_alert.py` (numbers stale); `conversion_alert.py` (the improvement: carts not converting) |
