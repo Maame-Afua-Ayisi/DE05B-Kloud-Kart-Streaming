@@ -1,0 +1,12 @@
+2026-12-18T09:56:25.057Z rehearsal start, query=stream_v1; job state before: offsets=14 commits=14 ledger=14
+ Container de05b-kloud-kart-streaming-spark-1 Killed 
+2026-12-18T09:56:26.634Z spark container KILLED (SIGKILL to the container: job, Python workers and JVM all gone)
+2026-12-18T09:56:29.723Z state after kill: offsets newest=15 commits newest=14 ; ledger newest=14 ; writer DB sessions still open=0
+2026-12-18T09:56:29.836Z IN FLIGHT: batch 15 planned, its transaction never committed (rolled back) -> restart re-runs it in full, once
+raw_events rows at kill: 1854
+2026-12-18T09:56:35.676Z RECOVER per runbook: docker compose up -d spark; scripts/start_job.sh v1
+ Container de05b-kloud-kart-streaming-spark-1 Started 
+started stream_v1; log: checkpoints/logs/stream_v1.log
+2026-12-18T09:56:50.348Z job restarted
+{"ts": "2026-12-18T09:57:03.847+00:00", "event": "batch_committed", "batch_id": 15, "files": 2, "data_rows": 172, "quarantined": 1, "inserted": 168, "duplicates": 3, "windows": 13, "max_landed_to_commit_s": 42.48, "took_s": 8.8}
+2026-12-18T09:57:15.648Z rehearsal end (reconcile runs after the feed stops)

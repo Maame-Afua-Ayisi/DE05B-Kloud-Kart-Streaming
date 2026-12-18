@@ -24,7 +24,7 @@ step() { echo "$(date -u +%FT%T.%3NZ) $*" | tee -a "$EV/steps.log"; }
 psqlc() { docker compose exec -T db sh -c 'psql -v ON_ERROR_STOP=1 -X -q -U "$POSTGRES_USER" -d "$POSTGRES_DB" '"$1"; }
 OLD_SPECS=$(grep -o '"scoreboards": \[[^]]*\]' checkpoints/logs/stream_$OLD.log | tail -1 || true)
 step "0 begin: old=stream_$OLD new=stream_$NEW new_spec='$SPEC' keep_old=$KEEP (old job was maintaining: $OLD_SPECS)"
-docker compose exec -T spark python3 -c "import sys; sys.path.insert(0,'/opt/kloudkart/jobs'); import scoreboard as SB; print(SB.get(sys.argv[1]))" "$SPEC" | tee -a "$EV/steps.log"
+docker compose exec -T spark python3 -c "import sys; sys.path.insert(0,'/opt/kloudkart/jobs/common'); import scoreboard as SB; print(SB.get(sys.argv[1]))" "$SPEC" | tee -a "$EV/steps.log"
 
 step "1 stopping stream_$OLD gracefully"
 bash scripts/stop_job.sh | tee -a "$EV/steps.log"
@@ -45,14 +45,14 @@ step "2 checkpoints/stream_$OLD -> checkpoints/archive/stream_${OLD}_$TS"
 
 step "3 creating new scoreboard table"
 N=$(ls sql | grep -E '^[0-9]{3}_' | sort | tail -1 | cut -c1-3); N=$(printf '%03d' $((10#$N + 1)))
-TABLE=$(docker compose exec -T spark python3 -c "import sys; sys.path.insert(0,'/opt/kloudkart/jobs'); import scoreboard as SB; print(SB.get(sys.argv[1])['table'])" "$SPEC" | tr -d '\r')
-docker compose exec -T spark python3 -c "import sys; sys.path.insert(0,'/opt/kloudkart/jobs'); import scoreboard as SB; print('-- Drill 2 ($NEW): ' + sys.argv[1]); print(SB.ddl(SB.get(sys.argv[1])))" "$SPEC" | tr -d '\r' > "sql/${N}_${TABLE}.sql"
+TABLE=$(docker compose exec -T spark python3 -c "import sys; sys.path.insert(0,'/opt/kloudkart/jobs/common'); import scoreboard as SB; print(SB.get(sys.argv[1])['table'])" "$SPEC" | tr -d '\r')
+docker compose exec -T spark python3 -c "import sys; sys.path.insert(0,'/opt/kloudkart/jobs/common'); import scoreboard as SB; print('-- Drill 2 ($NEW): ' + sys.argv[1]); print(SB.ddl(SB.get(sys.argv[1])))" "$SPEC" | tr -d '\r' > "sql/${N}_${TABLE}.sql"
 psqlc "" < "sql/${N}_${TABLE}.sql"
 step "3 created $TABLE (sql/${N}_${TABLE}.sql)"
 
 step "4 backfilling $TABLE from raw_events"
 docker compose exec -T spark python3 - "$SPEC" <<'PY' | tee -a "$EV/steps.log"
-import sys, time; sys.path.insert(0, "/opt/kloudkart/jobs")
+import sys, time; sys.path.insert(0, "/opt/kloudkart/jobs/common")
 import psycopg, scoreboard as SB
 spec = SB.get(sys.argv[1]); t = time.time()
 with psycopg.connect() as c:
@@ -63,10 +63,9 @@ PY
 
 SPECS_ARG="$SPEC"; [ "$KEEP" = yes ] && SPECS_ARG="v1,$SPEC"
 step "5 starting stream_$NEW on new checkpoint checkpoints/stream_$NEW, scoreboards=$SPECS_ARG"
-bash scripts/start_job.sh "$NEW" --scoreboards "$SPECS_ARG" | tee -a "$EV/steps.log"
-for i in $(seq 1 60); do grep -q query_started "checkpoints/logs/stream_$NEW.log" 2>/dev/null && break; sleep 2; done
-if ! grep -q query_started "checkpoints/logs/stream_$NEW.log" 2>/dev/null; then
-  step "5 FAILED: stream_$NEW did not start. Last log lines:"; tail -5 "checkpoints/logs/stream_$NEW.log" | tee -a "$EV/steps.log"
+# start_job.sh waits for THIS launch's query_started and exits 1 (with the log tail) if the job dies
+if ! bash scripts/start_job.sh "$NEW" --scoreboards "$SPECS_ARG" 2>&1 | tee -a "$EV/steps.log"; then
+  step "5 FAILED: stream_$NEW did not start (see the lines above)"
   step "   v1 is stopped and its checkpoint archived; fix the cause and re-run step 5 by hand (runbook section 6)"; exit 1
 fi
 step "5 stream_$NEW started"

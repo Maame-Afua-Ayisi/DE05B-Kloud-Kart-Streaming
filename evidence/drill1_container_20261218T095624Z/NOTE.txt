@@ -1,0 +1,1 @@
+Data recovery here is valid (reconcile 13/13, see rehearsals_all_20261218T093851Z/C_final_reconcile.txt). But NO freshness alert was sent: the monitor was then a 'docker compose run' container of the spark service and died with it (exit 137). Fixed in scripts/start_monitor.sh; re-run with alert: drill1_container_20261218T100330Z.

@@ -1,0 +1,77 @@
+NOTICE:  table "scoreboard_5min" does not exist, skipping
+2026-12-18T09:39:18Z job v1 up; generator 9 min
+2026-12-18T09:40:19Z Drill 1 rehearsal #1 (kill during the PostgreSQL transaction)
+2026-12-18T09:40:19.389Z rehearsal start, mode=db query=stream_v1
+2026-12-18T09:40:22.863Z KILL -9 sent (inside the container) to pid(s) 2190 2196 2244
+2026-12-18T09:40:26.085Z state after kill: checkpoint offsets/ newest=11 commits/ newest=10 ; ledger newest batch=10 ; stream DB sessions still open=0
+2026-12-18T09:40:26.202Z IN FLIGHT: batch 11 was planned (offset written) but its PostgreSQL transaction never committed (rolled back) -> on restart Spark re-runs 11 in full, once
+raw_events rows at kill: 1502
+2026-12-18T09:40:32.430Z RESTART per runbook: scripts/start_job.sh v1
+started stream_v1; log: checkpoints/logs/stream_v1.log
+2026-12-18T09:40:48.754Z job restarted
+{"ts": "2026-12-18T09:41:05.194+00:00", "event": "batch_committed", "batch_id": 11, "files": 2, "data_rows": 144, "quarantined": 0, "inserted": 144, "duplicates": 0, "windows": 11, "max_landed_to_commit_s": 48.58, "took_s": 11.34}
+2026-12-18T09:41:14.249Z reconcile
+RESULT: PASS (13/13 checks)
+2026-12-18T09:42:48.382Z rehearsal end
+2026-12-18T09:43:18Z Drill 1 rehearsal #2 (kill between offsets/N and commits/N)
+2026-12-18T09:43:19.047Z rehearsal start, mode=spark query=stream_v1
+2026-12-18T09:43:20.857Z KILL -9 sent (inside the container) to pid(s) 3395 3401 3449
+2026-12-18T09:43:24.228Z state after kill: checkpoint offsets/ newest=39 commits/ newest=38 ; ledger newest batch=38 ; stream DB sessions still open=0
+2026-12-18T09:43:24.318Z IN FLIGHT: batch 39 was planned (offset written) but its PostgreSQL transaction never committed (rolled back) -> on restart Spark re-runs 39 in full, once
+raw_events rows at kill: 6173
+2026-12-18T09:43:30.507Z RESTART per runbook: scripts/start_job.sh v1
+started stream_v1; log: checkpoints/logs/stream_v1.log
+2026-12-18T09:43:53.630Z job restarted
+{"ts": "2026-12-18T09:44:12.621+00:00", "event": "batch_committed", "batch_id": 39, "files": 1, "data_rows": 84, "quarantined": 0, "inserted": 84, "duplicates": 0, "windows": 10, "max_landed_to_commit_s": 55.23, "took_s": 8.04}
+2026-12-18T09:44:19.125Z reconcile
+RESULT: PASS (13/13 checks)
+2026-12-18T09:44:49.265Z rehearsal end
+2026-12-18T09:45:19Z Drill 2 rehearsal: 1-minute -> 5-minute windows
+2026-12-18T09:45:20.197Z 0 begin: old=stream_v1 new=stream_v2 new_spec='scoreboard_5min:5 minutes:' keep_old=yes (old job was maintaining: "scoreboards": ["scoreboard_minute"])
+{'table': 'scoreboard_5min', 'window': '5 minutes', 'dims': []}
+2026-12-18T09:45:21.894Z 1 stopping stream_v1 gracefully
+sending SIGTERM to 5866
+stopped
+cutover_db_time 2026-12-18 09:45:26.787822+00
+last_committed_batch 53 2026-12-18 09:45:18.814596+00
+raw_events_rows 9271 max_ingested_at 2026-12-18 09:45:18.798401+00
+2026-12-18T09:45:27.165Z 1 files still in landing at cut-over (re-read by v2; PK makes any overlap a no-op): 6
+2026-12-18T09:45:28.237Z 1 old checkpoint: newest offset=54 newest commit=53
+2026-12-18T09:45:28.631Z 2 archiving old checkpoint (not deleting)
+2026-12-18T09:45:29.235Z 2 checkpoints/stream_v1 -> checkpoints/archive/stream_v1_20261218T094519Z
+2026-12-18T09:45:29.427Z 3 creating new scoreboard table
+2026-12-18T09:45:32.416Z 3 created scoreboard_5min (sql/004_scoreboard_5min.sql)
+2026-12-18T09:45:32.619Z 4 backfilling scoreboard_5min from raw_events
+backfill upserted 63 windows into scoreboard_5min in 0.07s
+2026-12-18T09:45:34.218Z 5 starting stream_v2 on new checkpoint checkpoints/stream_v2, scoreboards=v1,scoreboard_5min:5 minutes:
+started stream_v2; log: checkpoints/logs/stream_v2.log
+2026-12-18T09:45:54.402Z 5 stream_v2 started
+2026-12-18T09:45:54.522Z 6 waiting for catch-up, then reconciling both versions
+# 2026-12-18T09:48:17Z query=stream_v1,stream_v2 files on disk=177 committed=177 expected valid events=13500 expected quarantined=80
+PASS  pending files (landed, not committed) younger than grace  -- 0 pending, 0 older than 60s: []
+PASS  every committed file is still on disk (landing/archive)  -- 0 missing: []
+PASS  per-file data rows: database == file on disk (no partial reads)  -- 0 files differ: 
+PASS  raw_events: no expected event missing  -- 0 missing []
+PASS  raw_events: no unexpected event (nothing counted twice or invented)  -- 0 extra []
+PASS  raw_events: every field matches the feed (time, type, category, qty, price)  -- 0 differ []
+PASS  raw_events count == expected distinct valid events (13500)  -- db=13500
+PASS  quarantine: every malformed line kept, with the same reason  -- 0 missing, 0 wrong reason
+PASS  quarantine: no unexpected rows  -- 0 extra
+      quarantine by reason: {'truncated_row': 32, 'purchase_unpriceable': 4, 'bad_timestamp': 42, 'purchase_bad_quantity': 2}
+PASS  scoreboard_minute: every window equals a recount from the feed (178 windows)  -- 0 windows differ, e.g. []
+PASS  scoreboard_minute: totals views/carts/purchases/units/revenue match  -- expected [11358, 1754, 388, 552, Decimal('887199.36')] got [11358, 1754, 388, 552, Decimal('887199.36')]
+PASS  scoreboard_minute: totals == raw_events totals in the database  -- scoreboard [11358, 1754, 388] raw [11358, 1754, 388]
+PASS  scoreboard_5min: every window equals a recount from the feed (75 windows)  -- 0 windows differ, e.g. []
+PASS  scoreboard_5min: totals views/carts/purchases/units/revenue match  -- expected [11358, 1754, 388, 552, Decimal('887199.36')] got [11358, 1754, 388, 552, Decimal('887199.36')]
+PASS  scoreboard_5min: totals == raw_events totals in the database  -- scoreboard [11358, 1754, 388] raw [11358, 1754, 388]
+PASS  rolled up to category x day: scoreboard_minute == scoreboard_5min  -- 0 (category, day) rows differ
+PASS  batch_ledger: rows the job wrote == sum(inserted) in its ledger (no out-of-band change)  -- ledger 13500 over 81 batches, raw rows written by the job 13500, by reconcile --repair 0
+      expected daily purchases (UTC day): 2026-12-17: 1 / GHS 2458.68, 2026-12-18: 387 / GHS 884740.68
+RESULT: PASS (17/17 checks)
+2026-12-18T09:48:18.478Z 6 done. Old checkpoint kept at checkpoints/archive/stream_v1_20261218T094519Z until the new version is proven (runbook: when to delete)
+2026-12-18T09:48:21Z generator done; final reconcile of both versions after drain
+PASS  rolled up to category x day: scoreboard_minute == scoreboard_5min  -- 0 (category, day) rows differ
+PASS  batch_ledger: rows the job wrote == sum(inserted) in its ledger (no out-of-band change)  -- ledger 13730 over 83 batches, raw rows written by the job 13730, by reconcile --repair 0
+      expected daily purchases (UTC day): 2026-12-17: 1 / GHS 2458.68, 2026-12-18: 393 / GHS 898390.79
+RESULT: PASS (17/17 checks)
+2026-12-18T09:48:28Z rehearsals end

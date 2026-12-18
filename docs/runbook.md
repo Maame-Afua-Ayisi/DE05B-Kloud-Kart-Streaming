@@ -121,7 +121,9 @@ Either way: nothing lost, nothing counted twice.
 5. Prove it: `docker compose exec spark python3 /opt/kloudkart/jobs/checks/reconcile.py --wait-idle 120`. It must print `RESULT: PASS (13/13 checks)`. Save the output: `... > evidence/drill1_live_reconcile.txt`.
 6. Record kill time, detection time (the alert email time) and recovery time for `postmortem.md`.
 
-To rehearse: `bash scripts/drill1_rehearse.sh db` (kill during the PostgreSQL write) or `bash scripts/drill1_rehearse.sh spark` (kill between offset and commit). Each writes a timeline to `evidence/drill1_*`.
+**If the whole spark container was killed or restarted** (`docker ps` shows it `Exited`, or `status.sh` can't reach it): run `docker compose up -d spark` first, then steps 1–6. The checkpoint and logs live on your disk, so nothing in them is lost. The freshness monitor runs outside the spark service and keeps alerting meanwhile; check it with `docker ps | grep kloudkart_freshness`. Rehearsed: `scripts/drill1_container.sh`, 13/13, alert fired 45 s after the kill.
+
+To rehearse: `bash scripts/drill1_rehearse.sh db` (kill during the PostgreSQL write), `bash scripts/drill1_rehearse.sh spark` (kill between offset and commit) or `bash scripts/drill1_container.sh` (kill the whole container). Each writes a timeline to `evidence/drill1_*`. `bash scripts/rehearsals_all.sh` runs every Drill 1 and Drill 2 rehearsal from a clean state (about 30 minutes; it resets test data).
 
 ## 6. Drill 2: ship a scoreboard change the checkpoint can't absorb
 

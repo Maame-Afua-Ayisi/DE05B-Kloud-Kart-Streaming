@@ -18,7 +18,9 @@ Nana wants to hear from the system, not from a shopper, when the numbers stop be
 
 ## Decision
 
-A separate process, `jobs/alerts/freshness_monitor.py`, runs in its **own container** (started from the same image with `docker compose run --no-deps`). It keeps working if the job, or the whole Spark container, dies.
+A separate process, `jobs/alerts/freshness_monitor.py`, runs in its **own container**, started by `scripts/start_monitor.sh` as a plain `docker run` of the same image on the project network, with `--restart unless-stopped`. It keeps working if the job, or the whole Spark container, dies.
+
+**Rehearsal finding (2026-12-18):** the first version started the monitor with `docker compose run … spark`, which made it a one-off container of the `spark` service. Killing that service in a rehearsal (`docker compose kill spark`, 09:56 UTC) **killed the monitor too**, so no alert was sent. Changed to `docker run` with its own compose labels. In the re-run, the container was killed at 10:03:35, the monitor stayed up, and it emailed FIRING at 10:04:20 and RESOLVED at 10:04:50 ([evidence](../../evidence/drill1_container_20261218T100330Z/)).
 
 **Every 15 s** it computes:
 

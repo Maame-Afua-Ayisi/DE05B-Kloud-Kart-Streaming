@@ -23,8 +23,7 @@ Hysteresis, so a flash sale doesn't spam anyone:
 Alerts are emails (SMTP, no auth: the Mailpit catcher in this lab) plus a JSON
 log line per check. Credentials: PG* environment only.
 
-    docker compose run -d --no-deps --name kloudkart_freshness spark \
-        python3 /opt/kloudkart/jobs/alerts/freshness_monitor.py
+    bash scripts/start_monitor.sh     # plain docker run, outside the spark service (see the script)
 """
 from __future__ import annotations
 

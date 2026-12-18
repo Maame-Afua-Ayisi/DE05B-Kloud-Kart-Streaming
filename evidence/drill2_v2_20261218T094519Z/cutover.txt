@@ -1,0 +1,3 @@
+cutover_db_time 2026-12-18 09:45:26.787822+00
+last_committed_batch 53 2026-12-18 09:45:18.814596+00
+raw_events_rows 9271 max_ingested_at 2026-12-18 09:45:18.798401+00

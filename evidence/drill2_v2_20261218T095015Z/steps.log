@@ -1,0 +1,42 @@
+2026-12-18T09:50:15.796Z 0 begin: old=stream_v1 new=stream_v2 new_spec='scoreboard_minute_city:1 minute:city' keep_old=yes (old job was maintaining: "scoreboards": ["scoreboard_minute"])
+{'table': 'scoreboard_minute_city', 'window': '1 minute', 'dims': ['city']}
+2026-12-18T09:50:16.407Z 1 stopping stream_v1 gracefully
+sending SIGTERM to 10005
+stopped
+cutover_db_time 2026-12-18 09:50:21.315975+00
+last_committed_batch 17 2026-12-18 09:50:17.367001+00
+raw_events_rows 2386 max_ingested_at 2026-12-18 09:50:17.352996+00
+2026-12-18T09:50:21.714Z 1 files still in landing at cut-over (re-read by v2; PK makes any overlap a no-op): 4
+2026-12-18T09:50:22.360Z 1 old checkpoint: newest offset=17 newest commit=17
+2026-12-18T09:50:22.469Z 2 archiving old checkpoint (not deleting)
+2026-12-18T09:50:22.674Z 2 checkpoints/stream_v1 -> checkpoints/archive/stream_v1_20261218T095015Z
+2026-12-18T09:50:22.769Z 3 creating new scoreboard table
+2026-12-18T09:50:25.177Z 3 created scoreboard_minute_city (sql/004_scoreboard_minute_city.sql)
+2026-12-18T09:50:25.266Z 4 backfilling scoreboard_minute_city from raw_events
+backfill upserted 190 windows into scoreboard_minute_city in 0.04s
+2026-12-18T09:50:26.534Z 5 starting stream_v2 on new checkpoint checkpoints/stream_v2, scoreboards=v1,scoreboard_minute_city:1 minute:city
+started stream_v2; log: checkpoints/logs/stream_v2.log
+2026-12-18T09:50:42.738Z 5 stream_v2 started
+2026-12-18T09:50:42.853Z 6 waiting for catch-up, then reconciling both versions
+# 2026-12-18T09:51:22Z query=stream_v1,stream_v2 files on disk=52 committed=52 expected valid events=4110 expected quarantined=21
+PASS  pending files (landed, not committed) younger than grace  -- 0 pending, 0 older than 60s: []
+PASS  every committed file is still on disk (landing/archive)  -- 0 missing: []
+PASS  per-file data rows: database == file on disk (no partial reads)  -- 0 files differ: 
+PASS  raw_events: no expected event missing  -- 0 missing []
+PASS  raw_events: no unexpected event (nothing counted twice or invented)  -- 0 extra []
+PASS  raw_events: every field matches the feed (time, type, category, qty, price)  -- 0 differ []
+PASS  raw_events count == expected distinct valid events (4110)  -- db=4110
+PASS  quarantine: every malformed line kept, with the same reason  -- 0 missing, 0 wrong reason
+PASS  quarantine: no unexpected rows  -- 0 extra
+      quarantine by reason: {'truncated_row': 9, 'purchase_unpriceable': 1, 'bad_timestamp': 10, 'purchase_bad_quantity': 1}
+PASS  scoreboard_minute: every window equals a recount from the feed (99 windows)  -- 0 windows differ, e.g. []
+PASS  scoreboard_minute: totals views/carts/purchases/units/revenue match  -- expected [3491, 505, 114, 147, Decimal('259936.03')] got [3491, 505, 114, 147, Decimal('259936.03')]
+PASS  scoreboard_minute: totals == raw_events totals in the database  -- scoreboard [3491, 505, 114] raw [3491, 505, 114]
+PASS  scoreboard_minute_city: every window equals a recount from the feed (280 windows)  -- 0 windows differ, e.g. []
+PASS  scoreboard_minute_city: totals views/carts/purchases/units/revenue match  -- expected [3491, 505, 114, 147, Decimal('259936.03')] got [3491, 505, 114, 147, Decimal('259936.03')]
+PASS  scoreboard_minute_city: totals == raw_events totals in the database  -- scoreboard [3491, 505, 114] raw [3491, 505, 114]
+PASS  rolled up to category x day: scoreboard_minute == scoreboard_minute_city  -- 0 (category, day) rows differ
+PASS  batch_ledger: rows the job wrote == sum(inserted) in its ledger (no out-of-band change)  -- ledger 4110 over 26 batches, raw rows written by the job 4110, by reconcile --repair 0
+      expected daily purchases (UTC day): 2026-12-18: 114 / GHS 259936.03
+RESULT: PASS (17/17 checks)
+2026-12-18T09:51:22.837Z 6 done. Old checkpoint kept at checkpoints/archive/stream_v1_20261218T095015Z until the new version is proven (runbook: when to delete)
