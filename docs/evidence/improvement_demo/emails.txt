@@ -1,0 +1,16 @@
+======================================================================
+2026-12-18T08:34:30.596Z | [Kloud Kart] PROMO WATCH: Phones and Accessories carts are not converting during promotion 'Phone accessories flash sale'
+Shoppers are adding Phones and Accessories to cart but not buying.
+
+Phones and Accessories during promotion 'Phone accessories flash sale': last 5 min 254 cart adds -> 16 purchases (6%); the 10 min before: 590 -> 132 (22%).
+
+Checkout conversion has been at least 50% below its recent normal for 3 checks in a row.
+
+Who acts: the promotions lead for Phones and Accessories.
+First step: check the offer is showing at checkout (price, coupon, stock, delivery fee), then decide whether to deepen the discount.
+
+======================================================================
+2026-12-18T08:41:00.874Z | [Kloud Kart] PROMO WATCH RESOLVED: Phones and Accessories converting again
+Phones and Accessories during promotion 'Phone accessories flash sale': last 5 min 217 cart adds -> 32 purchases (15%); the 10 min before: 587 -> 54 (9%).
+Fired at 08:34:30 UTC, lasted 7 min, worst rate 0%.
+

@@ -1,0 +1,11 @@
+2026-12-18T08:17:50.944Z reset test state; start the streaming job
+started stream_v1; log: checkpoints/logs/stream_v1.log
+2026-12-18T08:19:19.750Z promotion recorded: Phone accessories flash sale / Phones and Accessories / 2026-12-18 08:19:16.845232+00 -> 2026-12-18 10:19:16.845232+00
+2026-12-18T08:19:20.059Z start conversion watch: --interval 30 --window-min 5 --baseline-min 10 --min-carts 30 --fire-after 3 --clear-after 3
+2026-12-18T08:19:29.098Z start feed scenario: 26 min, Phones and Accessories purchases withheld in minutes 12-19
+2026-12-18T08:45:34.941Z feed ended; scenario end; 90 purchase rows withheld in total
+2026-12-18T08:48:05.842Z watch stopped
+2026-12-18T08:34:30.596Z | [Kloud Kart] PROMO WATCH: Phones and Accessories carts are not converting during promotion 'Phone accessories flash sale'
+2026-12-18T08:41:00.874Z | [Kloud Kart] PROMO WATCH RESOLVED: Phones and Accessories converting again
+2026-12-18T08:48:19.146Z reconcile: RESULT: PASS (13/13 checks)
+2026-12-18T08:48:21.829Z demo end

@@ -44,6 +44,28 @@ bash scripts/status.sh                # check it (section 3)
 
 > ⚠️ `start_job.sh` refuses to start a second copy of the same version. Don't work around that.
 
+- **What `start_job.sh` tells you.** It waits for the job to report `query_started`, which takes 20 s to about 2 min after a long idle.
+  - It prints `started stream_v1` only once the job is really up.
+  - If the job dies during start-up (a bad argument, a missing table), it prints `FAILED:` with the error lines and exits 1. Fix what the error says and run it again.
+  - After 3 minutes with no confirmation, it prints `WARNING` and exits 1. Then check the log yourself.
+- **Restarting the freshness monitor forgets an open alert.** If you restart it while an alert is firing, no `RESOLVED` email will come for that alert (post-mortem action 5). Close it by hand in the team channel once `status.sh` shows 0 pending.
+
+### 2a. The plain Python ingester (recommended in ADR-004)
+
+It writes the same tables, with the same duplicate protection, as the streaming job. **Run one or the other, never both:** the database would stay correct, but the ledger and latency views get confusing.
+
+```bash
+bash scripts/stop_job.sh                                   # stop the streaming job first
+bash scripts/start_simple.sh                               # prints "started simple_v1" or FAILED + log tail
+docker compose exec spark pkill -f simple_ingester.py      # stop it
+docker compose exec spark python3 /opt/kloudkart/jobs/reconcile.py --query simple_v1 --wait-idle 120
+```
+
+- **It has no checkpoint.** "What's done" is the `file_ingest_log` table, read at start-up, so there is nothing to delete or archive.
+- **Its Drill 1** is the same as section 5: kill it, start it, reconcile. Rehearsed twice with `scripts/drill1_simple.sh`, both 13/13.
+- **Its Drill 2:** stop it, create and backfill the new table (steps 3–4 in section 6), then start it with `--scoreboards "v1,<spec>"`. This has not been rehearsed.
+- **The monitor and `status.sh`** count a file as loaded whichever engine committed it. Use `bash scripts/status.sh simple` for the ingester's ledger and latency. Its job-process line only knows the streaming job, so check the process with `docker compose exec spark pgrep -af simple_ingester`.
+
 ## 3. Healthy, stuck or dead?
 
 Run `bash scripts/status.sh` and compare:

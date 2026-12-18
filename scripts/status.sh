@@ -4,7 +4,7 @@
 set -uo pipefail
 cd "$(dirname "$0")/.."
 export MSYS_NO_PATHCONV=1
-V="${1:-v1}"; Q="stream_$V"
+V="${1:-v1}"; Q="stream_$V"; [ "$V" = simple ] && Q=simple_v1   # "simple" = the plain ingester (ADR-004)
 echo "== $(date -u +%FT%TZ)  query=$Q"
 echo "-- containers"; docker compose ps --format '{{.Name}}  {{.Status}}'
 docker ps --filter name=kloudkart_freshness --format '{{.Names}}  {{.Status}}'

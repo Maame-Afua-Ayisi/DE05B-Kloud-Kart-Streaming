@@ -1,0 +1,1 @@
+watch query over 356 scoreboard rows: median 0.4 ms, max 2.5 ms (20 runs, default 10/60 min windows)

@@ -53,12 +53,13 @@ SELECT * FROM daily_purchases;             -- Finance figure per UTC day, provis
 | `jobs/reconcile.py` | independent check of the database against the files (`--repair`) |
 | `jobs/freshness_monitor.py` | the freshness alert (separate process) |
 | `jobs/conversion_watch.py` | improvement: "carts not converting" alert |
-| `jobs/simple_ingester.py` | the no-Spark baseline used in ADR-004 |
+| `jobs/simple_ingester.py` | the plain Python ingester: same tables and guarantees, no Spark. **Recommended for production in ADR-004**. Start with `scripts/start_simple.sh` (runbook 2a) |
 | `sql/` | schema and views, applied in order by `scripts/apply_sql.sh` |
-| `scripts/` | start/stop/status, monitor, load test, latency run, drill rehearsals |
+| `scripts/` | start/stop/status, monitor, load test (`loadtest.sh`), latency run, drill rehearsals (`drill1_rehearse.sh`, `drill1_simple.sh`, `drill2_ship.sh`), improvement demo (`improvement_demo.sh`) |
 | `tools/` | feed analysis, partial-write watcher, stats sampling, scenario simulator |
 | `decisions/` | ADRs |
-| `docs/` | data findings, latency report, load test, runbook, post-mortem, memo, improvement, evidence |
+| `docs/` | data findings, latency report, load test results, runbook, post-mortem, progress checklist, evidence |
+| `client_memo.md`, `improvement.md` | the memo to Nana; the improvement beyond the brief |
 
 ## Security
 

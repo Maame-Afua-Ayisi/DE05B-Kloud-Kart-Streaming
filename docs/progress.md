@@ -11,8 +11,8 @@ Cohort: `cohort_1` · Machine: see [machine.md](machine.md) · Stretch (Kafka): 
 | 4 | Load test + ADR-004 "Is Spark justified at this volume?" | done: Spark holds 30 s to 250 ev/s (shared folder) / 500 (volume); plain ingester to 1,000 ev/s; design peak 64.9 ev/s. Verdict: Spark not justified; plain ingester recommended, Drill 1 rehearsed on it twice (13/13) | [loadtest_results.md](loadtest_results.md), [ADR-004](../decisions/ADR-004-is-spark-justified-at-this-volume.md) |
 | 5 | Freshness alert + ADR-005, demonstrated firing and clearing | done: demo fired 45 s after the job stopped and resolved after restart; feed-quiet notice separate | [evidence/freshness_demo/](evidence/freshness_demo/), `decisions/ADR-005-freshness-alert.md`, `jobs/freshness_monitor.py` |
 | 6 | `runbook.md` + `postmortem.md` (drill rehearsals, `reconcile.py`) | rehearsed: Drill 1 killed mid-PostgreSQL-write (batch 16 re-ran once, 13/13) and mid-Spark (13/13); Drill 2 v1→v2 shipped (17/17 after a start failure). Post-mortem written on the Drill 2 rehearsal. **Live drills by instructor still to come.** | [runbook.md](runbook.md), [postmortem.md](postmortem.md), [evidence/drill1_db_20261217T141018Z/](evidence/drill1_db_20261217T141018Z/), [evidence/drill2_v2_20261217T134609Z/](evidence/drill2_v2_20261217T134609Z/) |
-| 7 | `client_memo.md` (memo to Nana) | not started | |
-| 8 | One improvement beyond the brief: `improvement.md` + the thing built | built (`jobs/conversion_watch.py` + `tools/promo_scenario.py`); demo pending | |
+| 7 | `client_memo.md` (memo to Nana) | done: one page, no tool names (checked by scan), re-upload yes/no, right-size answer, could-not-verify list | [../client_memo.md](../client_memo.md) |
+| 8 | One improvement beyond the brief: `improvement.md` + the thing built | done: conversion watch fired 2 min 55 s after a simulated stall, resolved after recovery, 0 false alarms, reconcile 13/13 | [../improvement.md](../improvement.md), [evidence/improvement_demo/](evidence/improvement_demo/) |
 | S | Stretch: folder → Kafka + ADR-007 | not decided | |
 
 ## Open decisions / assumptions logged
