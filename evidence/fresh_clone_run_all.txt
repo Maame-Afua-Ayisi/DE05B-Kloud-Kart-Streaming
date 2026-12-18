@@ -1,5 +1,5 @@
 # Fresh-clone test of run_all.py, 2026-12-18 11:00-11:04 UTC, machine: docs/machine.md, run from PowerShell (not Git Bash)
-# git clone of commit d57f41d into an empty folder; .env copied in (not printed, not committed);
+# git clone of commit 55432f7 into an empty folder; .env copied in (not printed, not committed);
 # original project's containers stopped (volumes kept); the clone got a NEW database volume (kk_clone2_pgdata).
 # Steps exactly as README "Reproduce end to end":
 #   python run_all.py up            11:00:34 -> 11:01:10, exit 0, 36 s: containers, db healthy, schema, Spark ingester confirmed started, freshness alert, status

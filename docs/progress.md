@@ -4,7 +4,7 @@ Cohort: `cohort_1` · Machine: see [machine.md](machine.md) · Stretch (Kafka): 
 
 | # | Deliverable | Status | Evidence |
 |---|---|---|---|
-| 0 | Setup: containers up, `.env` (not committed), `.gitignore` before first commit | done | `docker compose ps`; commit `0cf2c26` |
+| 0 | Setup: containers up, `.env` (not committed), `.gitignore` before first commit | done | `docker compose ps`; commit `115b5fc` |
 | 1 | `data_findings.md`: every defect found, quantified, reconciled, ranked | done (house template); schema inspection added 2026-12-18, column by column from the raw text ([evidence/schema_inspection.md](../evidence/schema_inspection.md)) | [evidence/feed_analysis_flash.md](../evidence/feed_analysis_flash.md), [evidence/partial_watch.txt](../evidence/partial_watch.txt) |
 | 2 | Streaming pipeline + SQL (raw, quarantine, ledger, latency, scoreboard) | done; fresh-clone README test 13/13 ([evidence/fresh_clone_test.txt](../evidence/fresh_clone_test.txt)); reconcile 13/13 PASS on live runs, replay inserts 0 | `jobs/ingest/spark_ingester.py`, `sql/`, [evidence/latency_normal20_noarchive/reconcile.txt](../evidence/latency_normal20_noarchive/reconcile.txt) |
 | 3 | `docs/decisions/` ADR-001 write strategy, ADR-002 duplicate safety, ADR-003 late data, `latency_report.md` | done: normal 20 min p95 10.94 s (max 23.24, 0 files over 30 s); flash 10 min p95 7.56 s | [latency_report.md](latency_report.md), [evidence/latency_normal20/summary.txt](../evidence/latency_normal20/summary.txt) |

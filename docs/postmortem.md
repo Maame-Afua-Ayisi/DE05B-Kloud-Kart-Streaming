@@ -83,7 +83,7 @@ Anyone watching during those minutes saw numbers stuck at 13:46. There was no "d
 
 | # | Action | Owner | Status |
 |---|---|---|---|
-| 1 | Start script keeps each argument whole (`printf %q`) and passes nothing when there are no extras | Pipeline engineer | **Done**, 2026-12-17 (commit `d44185d`) |
+| 1 | Start script keeps each argument whole (`printf %q`) and passes nothing when there are no extras | Pipeline engineer | **Done**, 2026-12-17 (commit `f12a5ee`) |
 | 2 | Drill 2 script stops with "5 FAILED" and the last log lines if the new version does not start | Pipeline engineer | **Done**, 2026-12-17 |
 | 3 | Monitor and status count a file as loaded if *any* version committed it | Pipeline engineer | **Done**, 2026-12-17 |
 | 4 | Start script waits for this launch's own start line (or the process exiting) and exits non-zero with the log tail on failure | Pipeline engineer | Open: scheduled after the load test, which calls this script |
