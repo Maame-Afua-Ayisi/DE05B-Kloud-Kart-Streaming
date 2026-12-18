@@ -1,0 +1,28 @@
+time="2026-12-17T15:57:04Z" level=warning msg="Found orphan containers (kloudkart_freshness) for this project. If you removed or renamed this service in your compose file, you can run this command with the --remove-orphans flag to clean it up."
+ Container de05b-kloud-kart-streaming-spark-run-8a5c1e66f369 Creating 
+ Container de05b-kloud-kart-streaming-spark-run-8a5c1e66f369 Created 
+cohort   : cohort_1
+landing  : /opt/kloudkart/landing/in
+duration : 3 min, paced to ~350 events/s
+Ctrl-C to stop.
+
+  50 batches, 3992 rows, 350 events/s so far
+  100 batches, 7896 rows, 350 events/s so far
+  150 batches, 11858 rows, 350 events/s so far
+  200 batches, 15639 rows, 350 events/s so far
+  250 batches, 19498 rows, 350 events/s so far
+  300 batches, 23766 rows, 350 events/s so far
+  350 batches, 27712 rows, 350 events/s so far
+  400 batches, 31657 rows, 350 events/s so far
+  450 batches, 35615 rows, 350 events/s so far
+  500 batches, 39710 rows, 350 events/s so far
+  550 batches, 44116 rows, 350 events/s so far
+  600 batches, 47910 rows, 350 events/s so far
+  650 batches, 51853 rows, 350 events/s so far
+  700 batches, 55725 rows, 350 events/s so far
+  750 batches, 59504 rows, 350 events/s so far
+
+achieved 350 events/s against a target of 350, over 180.1s. Well short of the target means the generator itself is the bottleneck.
+
+795 file(s), 63022 row(s) written.
+Row counts are per file as written. What reaches your tables is your problem to account for.

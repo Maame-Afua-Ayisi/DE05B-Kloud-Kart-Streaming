@@ -1,0 +1,14 @@
+time="2026-12-17T15:49:18Z" level=warning msg="Found orphan containers (kloudkart_freshness) for this project. If you removed or renamed this service in your compose file, you can run this command with the --remove-orphans flag to clean it up."
+ Container de05b-kloud-kart-streaming-spark-run-c7c2333f3d2b Creating 
+ Container de05b-kloud-kart-streaming-spark-run-c7c2333f3d2b Created 
+cohort   : cohort_1
+landing  : /opt/kloudkart/landing/in
+duration : 3 min, paced to ~25 events/s
+Ctrl-C to stop.
+
+  50 batches, 3992 rows, 25 events/s so far
+
+achieved 25 events/s against a target of 25, over 181.0s. Well short of the target means the generator itself is the bottleneck.
+
+57 file(s), 4525 row(s) written.
+Row counts are per file as written. What reaches your tables is your problem to account for.

@@ -23,6 +23,7 @@ Run inside the spark container (psycopg + PG* env are there):
 from __future__ import annotations
 
 import argparse
+import re
 import collections as C
 import datetime as dt
 import os
@@ -53,16 +54,39 @@ args_archive = [None]
 
 def read_feed(folders, committed: set[str] | None):
     """Expected state from the files on disk, landing order (mtime, name)."""
-    files = []
-    for d in folders:
-        if d and Path(d).is_dir():
-            # the archive keeps each file's full source path below it, so search recursively
-            files += [p for p in (Path(d).rglob("events_*.csv") if d == args_archive[0] else Path(d).glob("events_*.csv"))]
-    files.sort(key=lambda p: (p.stat().st_mtime, p.name))
+    def listing():
+        found = {}
+        for d in folders:
+            if d and Path(d).is_dir():
+                # the archive keeps each file's full source path below it, so search recursively
+                for p in (Path(d).rglob("events_*.csv") if d == args_archive[0] else Path(d).glob("events_*.csv")):
+                    found.setdefault(p.name, p)   # a file being archived can briefly exist in both places
+        return found
+
+    def stat_read(name, p, found):
+        """Spark may archive a file between our listing and our read: look again, once."""
+        for attempt in (0, 1):
+            try:
+                return p.stat().st_mtime, p.read_bytes()
+            except FileNotFoundError:
+                if attempt:
+                    raise
+                p = found[name] = listing()[name]
+
+    found = listing()
+    data = {name: stat_read(name, p, found) for name, p in list(found.items())}
+    # Landing order = the generator's file sequence number (events_<seq>_<ts>.csv).
+    # Not mtime: Spark's archive step re-stamps a file's mtime when it moves it,
+    # so an archived file would sort after files that landed later than it did.
+    def order(n):
+        m = re.match(r"events_(\d+)_", n)
+        return (int(m.group(1)) if m else float("inf"), data[n][0], n)
+    files = sorted(data, key=order)
     per_file, valid, quarantine, seen = {}, {}, {}, set()
-    for p in files:
-        mtime = dt.datetime.fromtimestamp(p.stat().st_mtime, UTC)
-        lines = p.read_bytes().decode("utf-8").splitlines()
+    for name in files:
+        p = found[name]
+        mtime = dt.datetime.fromtimestamp(data[name][0], UTC)
+        lines = data[name][1].decode("utf-8").splitlines()
         st = C.Counter(physical=len([l for l in lines if l != ""]))
         include = committed is None or p.name in committed
         for i, line in enumerate(lines, 1):

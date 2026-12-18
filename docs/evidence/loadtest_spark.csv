@@ -1,0 +1,7 @@
+engine,asked_eps,achieved_eps,step_min,files,rows,p50_s,p95_s,max_s,files_over_30s,pending_at_gen_end,drain_s,spark_cpu_avg_pct,spark_cpu_max_pct,spark_mem_max,db_cpu_max_pct,reconcile,settings,steady_files,steady_p50_s,steady_p95_s,steady_max_s
+spark,25,25,3,57,4525,7.01,17.92,23.70,0,0,3,96,218,1564MiB,33,PASS (13/13 checks),maxFilesPerTrigger=1000 trigger=5s local[2],38,6.12,8.61,10.08
+spark,50,50,3,114,9046,7.50,21.58,27.17,0,3,5,116,207,1321MiB,29,PASS (13/13 checks),maxFilesPerTrigger=1000 trigger=5s local[2],76,6.43,8.73,9.59
+spark,100,100,3,231,18028,7.44,21.27,29.10,0,10,11,97,221,1186MiB,50,PASS (13/13 checks),maxFilesPerTrigger=1000 trigger=5s local[2],155,6.67,9.13,10.47
+spark,250,250,3,563,45105,15.62,25.11,33.78,13,28,14,115,204,1467MiB,40,PASS (13/13 checks),maxFilesPerTrigger=1000 trigger=5s local[2],370,14.52,20.59,23.89
+spark,500,500,3,1126,90073,50.13,75.76,82.33,1067,445,49,108,227,1680MiB,246,PASS (13/13 checks; reconciler re-run 15:3x after fix: archived files re-stamped mtime),maxFilesPerTrigger=1000 trigger=5s local[2],747,56.10,77.25,82.33
+spark,350,350,3,795,63022,24.79,36.19,40.57,190,137,31,113,221,1224MiB,55,PASS (13/13 checks),maxFilesPerTrigger=1000 trigger=5s local[2],527,24.54,36.68,40.57

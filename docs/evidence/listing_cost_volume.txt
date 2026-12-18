@@ -1,0 +1,8 @@
+# jobs/listing_cost.py, run 2026-12-17 ~15:50 UTC inside the spark container (see docs/machine.md)
+# folder: /opt/kloudkart/landing/_listtest on the Docker named volume spark_landing (Linux ext4 in the WSL2 VM), container created with LANDING_DIR=spark_landing
+# compare: listing_cost.txt (same script, Windows bind mount)
+files,hadoop_list_ms_median,hadoop_list_ms_max,python_scandir_ms_median
+100,276,538,1
+1000,1675,1816,25
+5000,6288,6944,82
+20000,15411,19463,269

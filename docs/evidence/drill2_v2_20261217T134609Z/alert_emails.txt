@@ -1,0 +1,11 @@
+# Mailpit inbox (data-oncall), 13:30-14:00 UTC 2026-12-17, read via the Mailpit API
+2026-12-17T13:31:02 [Kloud Kart] FIRING: shopper numbers stale (47.5 s > 30 s)
+2026-12-17T13:33:32 [Kloud Kart] RESOLVED: shopper numbers fresh again
+2026-12-17T13:37:17 [Kloud Kart] FEED QUIET: no new shopper files
+2026-12-17T13:39:18 [Kloud Kart] FEED RESUMED
+2026-12-17T13:42:03 [Kloud Kart] FIRING: shopper numbers stale (56.0 s > 30 s)
+2026-12-17T13:42:48 [Kloud Kart] RESOLVED: shopper numbers fresh again
+2026-12-17T13:45:03 [Kloud Kart] FIRING: shopper numbers stale (52.6 s > 30 s)
+2026-12-17T13:45:48 [Kloud Kart] RESOLVED: shopper numbers fresh again
+2026-12-17T13:47:03 [Kloud Kart] FIRING: shopper numbers stale (55.4 s > 30 s)
+2026-12-17T13:57:20 [Kloud Kart] FIRING: shopper numbers stale (52.8 s > 30 s)

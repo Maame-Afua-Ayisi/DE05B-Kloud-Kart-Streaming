@@ -1,0 +1,12 @@
+cohort   : cohort_1
+landing  : C:\Users\MaameAyisi\DE05B-Kloud-Kart-Streaming\landing
+duration : 3 min, paced to ~50 events/s
+Ctrl-C to stop.
+
+  50 batches, 3992 rows, 50 events/s so far
+  100 batches, 7896 rows, 50 events/s so far
+
+achieved 50 events/s against a target of 50, over 180.9s. Well short of the target means the generator itself is the bottleneck.
+
+114 file(s), 9046 row(s) written.
+Row counts are per file as written. What reaches your tables is your problem to account for.

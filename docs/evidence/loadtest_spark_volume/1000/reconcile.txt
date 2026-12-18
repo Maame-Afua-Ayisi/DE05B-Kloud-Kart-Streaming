@@ -1,0 +1,17 @@
+# 2026-12-17T16:08:59Z query=stream_v1 files on disk=2233 committed=2233 expected valid events=177347 expected quarantined=982
+PASS  pending files (landed, not committed) younger than grace  -- 0 pending, 0 older than 100000.0s: []
+PASS  every committed file is still on disk (landing/archive)  -- 0 missing: []
+PASS  per-file data rows: database == file on disk (no partial reads)  -- 0 files differ: 
+PASS  raw_events: no expected event missing  -- 0 missing []
+PASS  raw_events: no unexpected event (nothing counted twice or invented)  -- 0 extra []
+PASS  raw_events: every field matches the feed (time, type, category, qty, price)  -- 0 differ []
+PASS  raw_events count == expected distinct valid events (177347)  -- db=177347
+PASS  quarantine: every malformed line kept, with the same reason  -- 0 missing, 0 wrong reason
+PASS  quarantine: no unexpected rows  -- 0 extra
+      quarantine by reason: {'truncated_row': 419, 'purchase_unpriceable': 27, 'bad_timestamp': 508, 'purchase_bad_quantity': 28}
+PASS  scoreboard_minute: every window equals a recount from the feed (455 windows)  -- 0 windows differ, e.g. []
+PASS  scoreboard_minute: totals views/carts/purchases/units/revenue match  -- expected [148819, 23346, 5182, 7210, Decimal('11093804.17')] got [148819, 23346, 5182, 7210, Decimal('11093804.17')]
+PASS  scoreboard_minute: totals == raw_events totals in the database  -- scoreboard [148819, 23346, 5182] raw [148819, 23346, 5182]
+PASS  batch_ledger: rows the job wrote == sum(inserted) in its ledger (no out-of-band change)  -- ledger 177347 over 7 batches, raw rows written by the job 177347, by reconcile --repair 0
+      expected daily purchases (UTC day): 2026-12-16: 16 / GHS 28427.04, 2026-12-17: 5166 / GHS 11065377.13
+RESULT: PASS (13/13 checks)

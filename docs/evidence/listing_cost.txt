@@ -1,0 +1,8 @@
+# jobs/listing_cost.py, run 2026-12-17 ~14:20-14:41 UTC inside the spark container (see docs/machine.md)
+# folder: /opt/kloudkart/checkpoints/_listtest (same Windows bind mount as landing/); empty files; median/max of repeated listings
+# hadoop = the globStatus call Spark's file source makes each trigger; python = os.scandir of the same folder
+files,hadoop_list_ms_median,hadoop_list_ms_max,python_scandir_ms_median
+100,798,854,79
+1000,6957,7080,762
+5000,34970,64819,3983
+20000,152678,171252,17797

@@ -1,0 +1,2 @@
+engine,asked_eps,achieved_eps,step_min,files,rows,p50_s,p95_s,max_s,files_over_30s,pending_at_gen_end,drain_s,spark_cpu_avg_pct,spark_cpu_max_pct,spark_mem_max,db_cpu_max_pct,reconcile,settings,steady_files,steady_p50_s,steady_p95_s,steady_max_s
+simple,25,25,3,57,4525,35.95,59.63,62.67,32,1,63,3,50,33MiB,30,PASS (13/13 checks),poll=60s settle=1s max_files=1000 fs=bind,38,34.79,59.60,62.67

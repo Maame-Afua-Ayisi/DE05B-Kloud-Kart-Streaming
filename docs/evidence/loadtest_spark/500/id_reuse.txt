@@ -1,0 +1,3 @@
+# 500 ev/s step (2026-12-17 15:26-15:30 UTC), all files in landing + archive, parsed with jobs/parsing.py
+valid rows 89578, distinct event_ids 88660, ids carried by >1 different event (time, session, category, type): 289
+examples: ['e-f32a056d88046', 'e-710f929e197ed', 'e-340d9f0c2e3a6']

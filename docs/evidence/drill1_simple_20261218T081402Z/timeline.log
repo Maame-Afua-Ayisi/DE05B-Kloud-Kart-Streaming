@@ -1,0 +1,11 @@
+2026-12-18T08:14:02.810Z rehearsal start, query=simple_v1
+2026-12-18T08:14:10.052Z KILL -9 sent (inside the container) to pid(s) 945 950
+2026-12-18T08:14:20.652Z state after kill: ledger newest batch=22 ; files logged=47 ; writer DB sessions still open=0
+2026-12-18T08:14:20.945Z IN FLIGHT: batch 23 was being written; its transaction rolled back, so none of its files are in file_ingest_log -> the restart re-reads them
+raw_events rows at kill: 3705
+2026-12-18T08:14:28.749Z RESTART: scripts/start_simple.sh
+started simple_v1; log: checkpoints/logs/simple_v1.log
+{"ts": "2026-12-18T08:14:39.845+00:00", "event": "batch_committed", "batch_id": 23, "files": 11, "data_rows": 858, "quarantined": 5, "inserted": 848, "duplicates": 5, "windows": 38, "max_landed_to_commit_s": 35.24, "took_s": 1.22}
+2026-12-18T08:15:05.417Z reconcile
+RESULT: PASS (13/13 checks)
+2026-12-18T08:15:31.498Z rehearsal end

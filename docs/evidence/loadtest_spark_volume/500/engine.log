@@ -1,0 +1,110 @@
+WARNING: Using incubator modules: jdk.incubator.vector
+Using Spark's default log4j profile: org/apache/spark/log4j2-defaults.properties
+26/12/17 16:00:50 INFO SparkContext: Running Spark version 4.1.3
+26/12/17 16:00:50 INFO SparkContext: OS info Linux, 6.18.58.1-microsoft-standard-WSL2, amd64
+26/12/17 16:00:50 INFO SparkContext: Java version 17.0.19+10
+26/12/17 16:00:50 WARN NativeCodeLoader: Unable to load native-hadoop library for your platform... using builtin-java classes where applicable
+26/12/17 16:00:50 INFO ResourceUtils: ==============================================================
+26/12/17 16:00:50 INFO ResourceUtils: No custom resources configured for spark.driver.
+26/12/17 16:00:50 INFO ResourceUtils: ==============================================================
+26/12/17 16:00:50 INFO SparkContext: Submitted application: kloudkart-stream_v1
+26/12/17 16:00:50 INFO SecurityManager: Changing view acls to: spark
+26/12/17 16:00:50 INFO SecurityManager: Changing modify acls to: spark
+26/12/17 16:00:50 INFO SecurityManager: Changing view acls groups to: spark
+26/12/17 16:00:50 INFO SecurityManager: Changing modify acls groups to: spark
+26/12/17 16:00:50 INFO SecurityManager: SecurityManager: authentication disabled; ui acls disabled; users with view permissions: spark groups with view permissions: EMPTY; users with modify permissions: spark; groups with modify permissions: EMPTY; RPC SSL disabled
+26/12/17 16:00:51 INFO Utils: Successfully started service 'sparkDriver' on port 32845.
+26/12/17 16:00:51 INFO SparkEnv: Registering MapOutputTracker
+26/12/17 16:00:51 INFO SparkEnv: Registering BlockManagerMaster
+26/12/17 16:00:52 INFO BlockManagerMasterEndpoint: Using org.apache.spark.storage.DefaultTopologyMapper for getting topology information
+26/12/17 16:00:52 INFO BlockManagerMasterEndpoint: BlockManagerMasterEndpoint up
+26/12/17 16:00:52 INFO SparkEnv: Registering BlockManagerMasterHeartbeat
+26/12/17 16:00:52 INFO DiskBlockManager: Created local directory at /tmp/blockmgr-383dd91d-cbf8-4aae-88a7-c9d4be51c411
+26/12/17 16:00:52 INFO SparkEnv: Registering OutputCommitCoordinator
+26/12/17 16:00:52 INFO JettyUtils: Start Jetty 0.0.0.0:4040 for SparkUI
+26/12/17 16:00:52 INFO Utils: Successfully started service 'SparkUI' on port 4040.
+26/12/17 16:00:53 INFO ResourceProfile: Default ResourceProfile created, executor resources: Map(cores -> name: cores, amount: 1, script: , vendor: , memory -> name: memory, amount: 1024, script: , vendor: , offHeap -> name: offHeap, amount: 0, script: , vendor: ), task resources: Map(cpus -> name: cpus, amount: 1.0)
+26/12/17 16:00:53 INFO ResourceProfile: Limiting resource is cpu
+26/12/17 16:00:53 INFO ResourceProfileManager: Added ResourceProfile id: 0
+26/12/17 16:00:53 INFO SecurityManager: Changing view acls to: spark
+26/12/17 16:00:53 INFO SecurityManager: Changing modify acls to: spark
+26/12/17 16:00:53 INFO SecurityManager: Changing view acls groups to: spark
+26/12/17 16:00:53 INFO SecurityManager: Changing modify acls groups to: spark
+26/12/17 16:00:53 INFO SecurityManager: SecurityManager: authentication disabled; ui acls disabled; users with view permissions: spark groups with view permissions: EMPTY; users with modify permissions: spark; groups with modify permissions: EMPTY; RPC SSL disabled
+26/12/17 16:00:53 INFO Executor: Starting executor ID driver on host f4d34824418e
+26/12/17 16:00:53 INFO Executor: OS info Linux, 6.18.58.1-microsoft-standard-WSL2, amd64
+26/12/17 16:00:53 INFO Executor: Java version 17.0.19+10
+26/12/17 16:00:53 INFO Executor: Starting executor with user classpath (userClassPathFirst = false): ''
+26/12/17 16:00:53 INFO Executor: Created or updated repl class loader org.apache.spark.util.MutableURLClassLoader@58684319 for default.
+26/12/17 16:00:53 INFO Utils: Successfully started service 'org.apache.spark.network.netty.NettyBlockTransferService' on port 43193.
+26/12/17 16:00:53 INFO NettyBlockTransferService: Server created on f4d34824418e:43193
+26/12/17 16:00:53 INFO BlockManager: Using org.apache.spark.storage.RandomBlockReplicationPolicy for block replication policy
+26/12/17 16:00:53 INFO BlockManagerMaster: Registering BlockManager BlockManagerId(driver, f4d34824418e, 43193, None)
+26/12/17 16:00:53 INFO BlockManagerMasterEndpoint: Registering block manager f4d34824418e:43193 with 1048.8 MiB RAM, BlockManagerId(driver, f4d34824418e, 43193, None)
+26/12/17 16:00:53 INFO BlockManagerMaster: Registered BlockManager BlockManagerId(driver, f4d34824418e, 43193, None)
+26/12/17 16:00:53 INFO BlockManager: Initialized BlockManager: BlockManagerId(driver, f4d34824418e, 43193, None)
+26/12/17 16:01:05 WARN ResolveWriteToStream: spark.sql.adaptive.enabled is not supported in streaming DataFrames/Datasets and will be disabled.
+{"ts": "2026-12-17T16:01:06.023+00:00", "event": "query_started", "query": "stream_v1", "checkpoint": "/opt/kloudkart/checkpoints/stream_v1", "landing": "/opt/kloudkart/landing/in", "trigger_s": 5.0, "max_files_per_trigger": 1000, "scoreboards": ["scoreboard_minute"], "archive_dir": "/opt/kloudkart/landing/archive"}
+{"ts": "2026-12-17T16:01:30.365+00:00", "event": "batch_committed", "batch_id": 0, "files": 2, "data_rows": 201, "quarantined": 0, "inserted": 201, "duplicates": 0, "windows": 18, "max_landed_to_commit_s": 20.57, "took_s": 16.35}
+26/12/17 16:01:31 WARN ProcessingTimeExecutor: Current batch is falling behind. The trigger interval is 5000 milliseconds, but spent 21091 milliseconds
+{"ts": "2026-12-17T16:01:31.760+00:00", "event": "progress", "batch_id": 0, "input_files_rows": 2, "duration_ms": {"triggerExecution": 21065, "queryPlanning": 1430, "getBatch": 226, "commitOffsets": 679, "latestOffset": 472, "addBatch": 17782, "walCommit": 410}}
+{"ts": "2026-12-17T16:01:48.414+00:00", "event": "batch_committed", "batch_id": 1, "files": 133, "data_rows": 10523, "quarantined": 65, "inserted": 10348, "duplicates": 110, "windows": 132, "max_landed_to_commit_s": 38.22, "took_s": 11.07}
+26/12/17 16:01:48 WARN ProcessingTimeExecutor: Current batch is falling behind. The trigger interval is 5000 milliseconds, but spent 17664 milliseconds
+{"ts": "2026-12-17T16:01:49.226+00:00", "event": "progress", "batch_id": 1, "input_files_rows": 133, "duration_ms": {"triggerExecution": 17662, "queryPlanning": 63, "getBatch": 4539, "commitOffsets": 333, "latestOffset": 1097, "addBatch": 11222, "walCommit": 400}}
+{"ts": "2026-12-17T16:01:59.971+00:00", "event": "batch_committed", "batch_id": 2, "files": 115, "data_rows": 8774, "quarantined": 48, "inserted": 8613, "duplicates": 113, "windows": 117, "max_landed_to_commit_s": 28.73, "took_s": 6.44}
+26/12/17 16:02:00 WARN ProcessingTimeExecutor: Current batch is falling behind. The trigger interval is 5000 milliseconds, but spent 11514 milliseconds
+{"ts": "2026-12-17T16:02:00.716+00:00", "event": "progress", "batch_id": 2, "input_files_rows": 115, "duration_ms": {"triggerExecution": 11512, "queryPlanning": 49, "getBatch": 3569, "commitOffsets": 292, "latestOffset": 563, "addBatch": 6673, "walCommit": 361}}
+{"ts": "2026-12-17T16:02:08.520+00:00", "event": "batch_committed", "batch_id": 3, "files": 69, "data_rows": 5765, "quarantined": 31, "inserted": 5680, "duplicates": 54, "windows": 105, "max_landed_to_commit_s": 19.73, "took_s": 4.61}
+26/12/17 16:02:08 WARN ProcessingTimeExecutor: Current batch is falling behind. The trigger interval is 5000 milliseconds, but spent 8520 milliseconds
+{"ts": "2026-12-17T16:02:09.269+00:00", "event": "progress", "batch_id": 3, "input_files_rows": 69, "duration_ms": {"triggerExecution": 8519, "queryPlanning": 15, "getBatch": 2356, "commitOffsets": 272, "latestOffset": 534, "addBatch": 4678, "walCommit": 660}}
+{"ts": "2026-12-17T16:02:19.879+00:00", "event": "batch_committed", "batch_id": 4, "files": 55, "data_rows": 4262, "quarantined": 29, "inserted": 4194, "duplicates": 39, "windows": 95, "max_landed_to_commit_s": 19.56, "took_s": 6.64}
+26/12/17 16:02:20 WARN ProcessingTimeExecutor: Current batch is falling behind. The trigger interval is 5000 milliseconds, but spent 11441 milliseconds
+{"ts": "2026-12-17T16:02:20.595+00:00", "event": "progress", "batch_id": 4, "input_files_rows": 55, "duration_ms": {"triggerExecution": 11440, "queryPlanning": 50, "getBatch": 2422, "commitOffsets": 355, "latestOffset": 883, "addBatch": 6736, "walCommit": 978}}
+{"ts": "2026-12-17T16:02:28.845+00:00", "event": "batch_committed", "batch_id": 5, "files": 72, "data_rows": 5781, "quarantined": 26, "inserted": 5695, "duplicates": 60, "windows": 116, "max_landed_to_commit_s": 20.01, "took_s": 4.68}
+26/12/17 16:02:29 WARN ProcessingTimeExecutor: Current batch is falling behind. The trigger interval is 5000 milliseconds, but spent 8851 milliseconds
+{"ts": "2026-12-17T16:02:29.504+00:00", "event": "progress", "batch_id": 5, "input_files_rows": 72, "duration_ms": {"triggerExecution": 8849, "queryPlanning": 10, "getBatch": 2475, "commitOffsets": 285, "latestOffset": 551, "addBatch": 4732, "walCommit": 788}}
+{"ts": "2026-12-17T16:02:36.723+00:00", "event": "batch_committed", "batch_id": 6, "files": 54, "data_rows": 4404, "quarantined": 24, "inserted": 4323, "duplicates": 57, "windows": 92, "max_landed_to_commit_s": 16.32, "took_s": 5.38}
+26/12/17 16:02:37 WARN ProcessingTimeExecutor: Current batch is falling behind. The trigger interval is 5000 milliseconds, but spent 7948 milliseconds
+{"ts": "2026-12-17T16:02:37.639+00:00", "event": "progress", "batch_id": 6, "input_files_rows": 54, "duration_ms": {"triggerExecution": 7946, "queryPlanning": 18, "getBatch": 1107, "commitOffsets": 357, "latestOffset": 515, "addBatch": 5476, "walCommit": 470}}
+{"ts": "2026-12-17T16:02:44.120+00:00", "event": "batch_committed", "batch_id": 7, "files": 45, "data_rows": 4041, "quarantined": 19, "inserted": 3995, "duplicates": 27, "windows": 88, "max_landed_to_commit_s": 14.91, "took_s": 4.85}
+26/12/17 16:02:44 WARN ProcessingTimeExecutor: Current batch is falling behind. The trigger interval is 5000 milliseconds, but spent 7562 milliseconds
+{"ts": "2026-12-17T16:02:45.119+00:00", "event": "progress", "batch_id": 7, "input_files_rows": 45, "duration_ms": {"triggerExecution": 7560, "queryPlanning": 16, "getBatch": 758, "commitOffsets": 524, "latestOffset": 893, "addBatch": 4978, "walCommit": 387}}
+{"ts": "2026-12-17T16:02:51.919+00:00", "event": "batch_committed", "batch_id": 8, "files": 50, "data_rows": 3724, "quarantined": 21, "inserted": 3672, "duplicates": 31, "windows": 80, "max_landed_to_commit_s": 14.63, "took_s": 4.48}
+26/12/17 16:02:52 WARN ProcessingTimeExecutor: Current batch is falling behind. The trigger interval is 5000 milliseconds, but spent 7963 milliseconds
+{"ts": "2026-12-17T16:02:53.143+00:00", "event": "progress", "batch_id": 8, "input_files_rows": 50, "duration_ms": {"triggerExecution": 7961, "queryPlanning": 20, "getBatch": 1174, "commitOffsets": 686, "latestOffset": 783, "addBatch": 4596, "walCommit": 695}}
+{"ts": "2026-12-17T16:02:59.490+00:00", "event": "batch_committed", "batch_id": 9, "files": 50, "data_rows": 3972, "quarantined": 24, "inserted": 3928, "duplicates": 20, "windows": 87, "max_landed_to_commit_s": 14.75, "took_s": 3.95}
+26/12/17 16:02:59 WARN ProcessingTimeExecutor: Current batch is falling behind. The trigger interval is 5000 milliseconds, but spent 7182 milliseconds
+{"ts": "2026-12-17T16:03:00.239+00:00", "event": "progress", "batch_id": 9, "input_files_rows": 50, "duration_ms": {"triggerExecution": 7180, "queryPlanning": 20, "getBatch": 1023, "commitOffsets": 306, "latestOffset": 1153, "addBatch": 4041, "walCommit": 629}}
+{"ts": "2026-12-17T16:03:06.679+00:00", "event": "batch_committed", "batch_id": 10, "files": 44, "data_rows": 3572, "quarantined": 25, "inserted": 3520, "duplicates": 27, "windows": 76, "max_landed_to_commit_s": 14.0, "took_s": 4.21}
+26/12/17 16:03:07 WARN ProcessingTimeExecutor: Current batch is falling behind. The trigger interval is 5000 milliseconds, but spent 7220 milliseconds
+{"ts": "2026-12-17T16:03:07.390+00:00", "event": "progress", "batch_id": 10, "input_files_rows": 44, "duration_ms": {"triggerExecution": 7218, "queryPlanning": 57, "getBatch": 1391, "commitOffsets": 339, "latestOffset": 603, "addBatch": 4290, "walCommit": 533}}
+{"ts": "2026-12-17T16:03:13.281+00:00", "event": "batch_committed", "batch_id": 11, "files": 48, "data_rows": 3617, "quarantined": 27, "inserted": 3553, "duplicates": 37, "windows": 83, "max_landed_to_commit_s": 13.45, "took_s": 4.31}
+26/12/17 16:03:13 WARN ProcessingTimeExecutor: Current batch is falling behind. The trigger interval is 5000 milliseconds, but spent 6605 milliseconds
+{"ts": "2026-12-17T16:03:13.975+00:00", "event": "progress", "batch_id": 11, "input_files_rows": 48, "duration_ms": {"triggerExecution": 6604, "queryPlanning": 11, "getBatch": 913, "commitOffsets": 345, "latestOffset": 425, "addBatch": 4352, "walCommit": 555}}
+{"ts": "2026-12-17T16:03:20.001+00:00", "event": "batch_committed", "batch_id": 12, "files": 43, "data_rows": 3310, "quarantined": 15, "inserted": 3262, "duplicates": 33, "windows": 78, "max_landed_to_commit_s": 12.94, "took_s": 3.89}
+26/12/17 16:03:20 WARN ProcessingTimeExecutor: Current batch is falling behind. The trigger interval is 5000 milliseconds, but spent 6864 milliseconds
+{"ts": "2026-12-17T16:03:20.860+00:00", "event": "progress", "batch_id": 12, "input_files_rows": 43, "duration_ms": {"triggerExecution": 6862, "queryPlanning": 45, "getBatch": 1205, "commitOffsets": 491, "latestOffset": 516, "addBatch": 3996, "walCommit": 608}}
+{"ts": "2026-12-17T16:03:26.685+00:00", "event": "batch_committed", "batch_id": 13, "files": 41, "data_rows": 3520, "quarantined": 19, "inserted": 3470, "duplicates": 31, "windows": 90, "max_landed_to_commit_s": 13.0, "took_s": 3.71}
+26/12/17 16:03:27 WARN ProcessingTimeExecutor: Current batch is falling behind. The trigger interval is 5000 milliseconds, but spent 6560 milliseconds
+{"ts": "2026-12-17T16:03:27.540+00:00", "event": "progress", "batch_id": 13, "input_files_rows": 41, "duration_ms": {"triggerExecution": 6559, "queryPlanning": 12, "getBatch": 1069, "commitOffsets": 368, "latestOffset": 503, "addBatch": 3775, "walCommit": 827}}
+{"ts": "2026-12-17T16:03:34.109+00:00", "event": "batch_committed", "batch_id": 14, "files": 39, "data_rows": 3204, "quarantined": 16, "inserted": 3149, "duplicates": 39, "windows": 81, "max_landed_to_commit_s": 13.39, "took_s": 4.73}
+26/12/17 16:03:34 WARN ProcessingTimeExecutor: Current batch is falling behind. The trigger interval is 5000 milliseconds, but spent 7543 milliseconds
+{"ts": "2026-12-17T16:03:35.136+00:00", "event": "progress", "batch_id": 14, "input_files_rows": 39, "duration_ms": {"triggerExecution": 7541, "queryPlanning": 17, "getBatch": 981, "commitOffsets": 492, "latestOffset": 679, "addBatch": 4815, "walCommit": 553}}
+{"ts": "2026-12-17T16:03:40.933+00:00", "event": "batch_committed", "batch_id": 15, "files": 45, "data_rows": 3804, "quarantined": 26, "inserted": 3739, "duplicates": 39, "windows": 76, "max_landed_to_commit_s": 13.8, "took_s": 3.72}
+26/12/17 16:03:41 WARN ProcessingTimeExecutor: Current batch is falling behind. The trigger interval is 5000 milliseconds, but spent 6653 milliseconds
+{"ts": "2026-12-17T16:03:41.769+00:00", "event": "progress", "batch_id": 15, "input_files_rows": 45, "duration_ms": {"triggerExecution": 6651, "queryPlanning": 9, "getBatch": 864, "commitOffsets": 321, "latestOffset": 871, "addBatch": 3773, "walCommit": 808}}
+{"ts": "2026-12-17T16:03:49.026+00:00", "event": "batch_committed", "batch_id": 16, "files": 41, "data_rows": 3280, "quarantined": 21, "inserted": 3230, "duplicates": 29, "windows": 72, "max_landed_to_commit_s": 14.29, "took_s": 3.73}
+26/12/17 16:03:49 WARN ProcessingTimeExecutor: Current batch is falling behind. The trigger interval is 5000 milliseconds, but spent 8089 milliseconds
+{"ts": "2026-12-17T16:03:49.855+00:00", "event": "progress", "batch_id": 16, "input_files_rows": 41, "duration_ms": {"triggerExecution": 8087, "queryPlanning": 19, "getBatch": 1286, "commitOffsets": 326, "latestOffset": 1172, "addBatch": 3836, "walCommit": 1444}}
+{"ts": "2026-12-17T16:03:56.616+00:00", "event": "batch_committed", "batch_id": 17, "files": 50, "data_rows": 4094, "quarantined": 15, "inserted": 4031, "duplicates": 48, "windows": 88, "max_landed_to_commit_s": 15.32, "took_s": 3.47}
+26/12/17 16:03:57 WARN ProcessingTimeExecutor: Current batch is falling behind. The trigger interval is 5000 milliseconds, but spent 7745 milliseconds
+{"ts": "2026-12-17T16:03:57.609+00:00", "event": "progress", "batch_id": 17, "input_files_rows": 50, "duration_ms": {"triggerExecution": 7743, "queryPlanning": 20, "getBatch": 1809, "commitOffsets": 482, "latestOffset": 1136, "addBatch": 3569, "walCommit": 725}}
+{"ts": "2026-12-17T16:04:04.627+00:00", "event": "batch_committed", "batch_id": 18, "files": 51, "data_rows": 3840, "quarantined": 16, "inserted": 3782, "duplicates": 42, "windows": 89, "max_landed_to_commit_s": 15.14, "took_s": 4.95}
+26/12/17 16:04:05 WARN ProcessingTimeExecutor: Current batch is falling behind. The trigger interval is 5000 milliseconds, but spent 7893 milliseconds
+{"ts": "2026-12-17T16:04:05.527+00:00", "event": "progress", "batch_id": 18, "input_files_rows": 51, "duration_ms": {"triggerExecution": 7892, "queryPlanning": 32, "getBatch": 1015, "commitOffsets": 369, "latestOffset": 857, "addBatch": 5048, "walCommit": 569}}
+{"ts": "2026-12-17T16:04:13.070+00:00", "event": "batch_committed", "batch_id": 19, "files": 49, "data_rows": 3975, "quarantined": 18, "inserted": 3893, "duplicates": 64, "windows": 94, "max_landed_to_commit_s": 15.9, "took_s": 5.17}
+26/12/17 16:04:13 WARN ProcessingTimeExecutor: Current batch is falling behind. The trigger interval is 5000 milliseconds, but spent 8886 milliseconds
+{"ts": "2026-12-17T16:04:14.470+00:00", "event": "progress", "batch_id": 19, "input_files_rows": 49, "duration_ms": {"triggerExecution": 8884, "queryPlanning": 18, "getBatch": 1071, "commitOffsets": 821, "latestOffset": 1165, "addBatch": 5218, "walCommit": 588}}
+{"ts": "2026-12-17T16:04:19.896+00:00", "event": "batch_committed", "batch_id": 20, "files": 30, "data_rows": 2410, "quarantined": 10, "inserted": 2382, "duplicates": 18, "windows": 75, "max_landed_to_commit_s": 14.77, "took_s": 3.58}
+26/12/17 16:04:20 WARN ProcessingTimeExecutor: Current batch is falling behind. The trigger interval is 5000 milliseconds, but spent 6515 milliseconds
+{"ts": "2026-12-17T16:04:21.003+00:00", "event": "progress", "batch_id": 20, "input_files_rows": 30, "duration_ms": {"triggerExecution": 6514, "queryPlanning": 11, "getBatch": 112, "commitOffsets": 524, "latestOffset": 1549, "addBatch": 3636, "walCommit": 678}}
