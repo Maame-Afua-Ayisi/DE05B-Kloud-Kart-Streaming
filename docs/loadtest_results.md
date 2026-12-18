@@ -26,12 +26,12 @@
 - **Other load:** the Module 5A containers were running and idle during every run.
 - **Freshness monitor:** stopped during the load test (from 14:41 UTC on 2026-12-17) so that the resets between steps would not set it off.
 
-**Engines compared.** Both use the same parsing rules (`jobs/common/parsing.py`) and the same transactional writer (`jobs/common/pg_writer.py`), so they give the same duplicate guarantees and identical tables.
+**Engines compared.** Both use the same parsing rules (`jobs/core/parsing.py`) and the same transactional writer (`jobs/core/batch_writer.py`), so they give the same duplicate guarantees and identical tables.
 
 | Engine | What it is | Settings |
 |---|---|---|
-| **Spark** | `jobs/ingest/stream_job.py`, Structured Streaming file source | 5 s trigger, `maxFilesPerTrigger=1000`, processed files archived |
-| **Simple** | `jobs/ingest/simple_ingester.py`: one Python process lists the folder, reads new files and calls the same writer | 5 s poll (also 60 s, the developer's proposal), 1 s settle, up to 1,000 files per poll |
+| **Spark** | `jobs/ingest/spark_ingester.py`, Structured Streaming file source | 5 s trigger, `maxFilesPerTrigger=1000`, processed files archived |
+| **Simple** | `jobs/ingest/python_ingester.py`: one Python process lists the folder, reads new files and calls the same writer | 5 s poll (also 60 s, the developer's proposal), 1 s settle, up to 1,000 files per poll |
 
 **Storage compared:**
 - **bind:** `landing/` is a Windows folder shared into the container. This is the default setup.
@@ -57,10 +57,10 @@ The step "breaks" when steady-state p95 exceeds 30 s, when the generator achieve
 
 **Reproduce:**
 ```
-ENGINE=spark  STEP_MIN=3 MAXF=1000 DRAIN_MAX=300 bash scripts/loadtest.sh 25 50 100 250 350 500
-ENGINE=spark  FS=volume STEP_MIN=3 MAXF=1000 DRAIN_MAX=300 bash scripts/loadtest.sh 25 250 350 500 1000
-ENGINE=simple STEP_MIN=3 MAXF=1000 DRAIN_MAX=300 bash scripts/loadtest.sh 25 50 100 250 350 500 1000 2000
-ENGINE=simple POLL=60 STEP_MIN=3 DRAIN_MAX=300 bash scripts/loadtest.sh 25
+ENGINE=spark  STEP_MIN=3 MAXF=1000 DRAIN_MAX=300 bash scripts/load_test.sh 25 50 100 250 350 500
+ENGINE=spark  FS=volume STEP_MIN=3 MAXF=1000 DRAIN_MAX=300 bash scripts/load_test.sh 25 250 350 500 1000
+ENGINE=simple STEP_MIN=3 MAXF=1000 DRAIN_MAX=300 bash scripts/load_test.sh 25 50 100 250 350 500 1000 2000
+ENGINE=simple POLL=60 STEP_MIN=3 DRAIN_MAX=300 bash scripts/load_test.sh 25
 ```
 Raw rows are in `evidence/loadtest_<engine>[_volume].csv`, with per-step folders holding `file_latency.csv`, `stats.csv`, `reconcile.txt`, `generator.log` and the engine log.
 
@@ -139,7 +139,7 @@ At today's feed rate Spark keeps about one CPU busy and holds about 1.5 GB. The 
 
 ## Before / after
 
-**Listing cost**, measured with `jobs/measure/listing_cost.py` (one listing of a folder holding N files). Spark's file source makes this kind of listing on every trigger.
+**Listing cost**, measured with `jobs/measure/folder_listing_cost.py` (one listing of a folder holding N files). Spark's file source makes this kind of listing on every trigger.
 
 | Stage | Before (shared Windows folder) | After (Docker volume) | Change |
 |---|---|---|---|

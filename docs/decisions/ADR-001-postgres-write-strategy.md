@@ -93,4 +93,4 @@ Credentials come only from `PG*` environment variables, which psycopg reads itse
 - **The job killed after COMMIT but before Spark records the batch as done.** Spark re-runs the batch, finds its ledger row, and skips it. *By design; shown in the Drill 1 rehearsals (runbook / postmortem).*
 - **A whole-afternoon re-upload.** `ON CONFLICT (event_id) DO NOTHING` inserts zero rows. Measured: 30 replayed files, 0 inserted, reconciliation PASS.
 - **A brief database outage.** Five retries with backoff (2–10 s), then the job stops. The freshness alert fires and the runbook restarts it. No partial batch is possible.
-- **Two job instances started by mistake.** The advisory lock serialises their writes, and the ledger makes a batch id already committed a no-op. *By design; not tested.* `scripts/start_job.sh` also refuses to start a second copy.
+- **Two job instances started by mistake.** The advisory lock serialises their writes, and the ledger makes a batch id already committed a no-op. *By design; not tested.* `scripts/start_spark_ingester.sh` also refuses to start a second copy.

@@ -9,7 +9,7 @@ cd "$(dirname "$0")/.."
 export MSYS_NO_PATHCONV=1
 [ "${1:-}" = "--yes" ] || { echo "refusing: pass --yes (this deletes data)"; exit 1; }
 shift
-bash scripts/stop_job.sh
+bash scripts/stop_spark_ingester.sh
 docker compose exec -T db sh -c 'psql -v ON_ERROR_STOP=1 -q -U "$POSTGRES_USER" -d "$POSTGRES_DB"' <<'SQL'
 DO $$ DECLARE t text; BEGIN
   FOR t IN SELECT tablename FROM pg_tables WHERE schemaname='public'

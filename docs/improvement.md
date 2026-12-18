@@ -10,7 +10,7 @@ What was missing is someone, or something, watching the *meaning* of the numbers
 
 ## What I built
 
-**`jobs/alerts/conversion_watch.py`** is a small separate program (150 lines). It reads only the live per-minute scoreboard, so it adds nothing to the ingestion path. Each check (every 60 s by default), for each category, it compares two cart-to-purchase rates:
+**`jobs/alerts/conversion_alert.py`** is a small separate program (150 lines). It reads only the live per-minute scoreboard, so it adds nothing to the ingestion path. Each check (every 60 s by default), for each category, it compares two cart-to-purchase rates:
 - **recent:** purchases ÷ cart adds over the last 10 minutes
 - **normal:** the same rate over the 60 minutes before that
 
@@ -22,8 +22,8 @@ What was missing is someone, or something, watching the *meaning* of the numbers
 
 **The email is written for the person who can act.** It says what happened in numbers, who acts (the promotions lead for that category) and the first thing to check (is the offer showing at checkout: price, coupon, stock, delivery fee; then whether to deepen the discount).
 
-**Demo, reproducible with `scripts/improvement_demo.sh`.** Evidence: [evidence/improvement_demo/](../evidence/improvement_demo/).
-- **The simulation (clearly labelled):** `tools/promo_scenario.py` runs the real generator and passes its files into the landing folder unchanged, except between minutes 12 and 19, when it **holds back Phones and Accessories purchases**. That's "carts fill, nobody buys". Everything else is untouched; 90 purchase rows were held back in total.
+**Demo, reproducible with `scripts/demo_conversion_alert.sh`.** Evidence: [evidence/improvement_demo/](../evidence/improvement_demo/).
+- **The simulation (clearly labelled):** `tools/simulate_stalled_promo.py` runs the real generator and passes its files into the landing folder unchanged, except between minutes 12 and 19, when it **holds back Phones and Accessories purchases**. That's "carts fill, nobody buys". Everything else is untouched; 90 purchase rows were held back in total.
 - **Settings:** the watch ran with demo-scale windows (last 5 minutes vs the 10 before, checks every 30 s) so the demo fits in 26 minutes. All other thresholds were the defaults.
 
 | Time (UTC, 2026-12-18) | What happened |

@@ -17,9 +17,9 @@ docker compose up -d --build
 bash scripts/apply_sql.sh
 
 # 4. the streaming job (spark-submit inside the spark container, detached)
-bash scripts/start_job.sh v1
+bash scripts/start_spark_ingester.sh v1
 #    the same thing by hand:
-#    docker compose exec spark spark-submit /opt/kloudkart/jobs/ingest/stream_job.py --version v1
+#    docker compose exec spark spark-submit /opt/kloudkart/jobs/ingest/spark_ingester.py --version v1
 
 # 5. the feed
 python event_generator.py --cohort <your-cohort> --out ./landing
@@ -29,7 +29,7 @@ Then:
 
 ```bash
 bash scripts/status.sh                                   # health at a glance
-bash scripts/start_monitor.sh                            # freshness alert -> http://localhost:8025
+bash scripts/start_freshness_alert.sh                            # freshness alert -> http://localhost:8025
 docker compose exec spark python3 /opt/kloudkart/jobs/checks/reconcile.py --wait-idle 120   # proof: PASS/FAIL
 ```
 
@@ -47,13 +47,13 @@ SELECT * FROM daily_purchases;             -- Finance figure per UTC day, provis
 
 | Path | Role | What |
 |---|---|---|
-| `jobs/common/` | shared rules | `parsing.py` (cleaning and quarantine rules, in Python and as the Spark mirror), `pg_writer.py` (one transaction per batch), `scoreboard.py` (recompute touched windows) |
-| `jobs/ingest/` | the two engines | `stream_job.py` (Spark Structured Streaming); `simple_ingester.py` (plain Python, **recommended in ADR-004**, start with `scripts/start_simple.sh`) |
-| `jobs/alerts/` | watching | `freshness_monitor.py` (numbers stale); `conversion_watch.py` (the improvement: carts not converting) |
+| `jobs/core/` | shared rules | `parsing.py` (cleaning and quarantine rules, in Python and as the Spark mirror), `batch_writer.py` (one transaction per batch), `scoreboard.py` (recompute touched windows) |
+| `jobs/ingest/` | the two engines | `spark_ingester.py` (Spark Structured Streaming); `python_ingester.py` (plain Python, **recommended in ADR-004**, start with `scripts/start_python_ingester.sh`) |
+| `jobs/alerts/` | watching | `freshness_alert.py` (numbers stale); `conversion_alert.py` (the improvement: carts not converting) |
 | `jobs/checks/` | proof | `reconcile.py`: independent check of the database against the files (`--repair`) |
-| `jobs/measure/` | measurement | `listing_cost.py`: folder-listing cost (load test report) |
+| `jobs/measure/` | measurement | `folder_listing_cost.py`: folder-listing cost (load test report) |
 | `sql/` | schema | tables and views, applied in order by `scripts/apply_sql.sh` |
-| `scripts/` | operations | start/stop/status, monitor, load test (`loadtest.sh`), latency run, drill rehearsals (`drill1_rehearse.sh`, `drill1_simple.sh`, `drill2_ship.sh`), improvement demo (`improvement_demo.sh`) |
+| `scripts/` | operations | start/stop/status, monitor, load test (`load_test.sh`), latency run, drill rehearsals (`drill1_kill_spark_job.sh`, `drill1_kill_python_ingester.sh`, `drill2_ship_scoreboard_change.sh`), improvement demo (`demo_conversion_alert.sh`) |
 | `tools/` | analysis | feed analysis, partial-write watcher, stats sampling, scenario simulator |
 | `docs/` | all documents | data findings, latency report, load test results, runbook, post-mortem, machine, progress checklist; `client_memo.md` (memo to Nana) and `improvement.md` (improvement beyond the brief) |
 | `docs/decisions/` | decisions | ADR-001 to ADR-005 |

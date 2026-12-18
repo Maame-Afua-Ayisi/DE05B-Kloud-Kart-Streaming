@@ -4,12 +4,12 @@
 set -uo pipefail
 cd "$(dirname "$0")/.."
 export MSYS_NO_PATHCONV=1
-V="${1:-v1}"; Q="stream_$V"; [ "$V" = simple ] && Q=simple_v1   # "simple" = the plain ingester (ADR-004)
+V="${1:-v1}"; Q="stream_$V"; { [ "$V" = simple ] || [ "$V" = python ]; } && Q=simple_v1   # "python"/"simple" = the plain Python ingester (ADR-004)
 echo "== $(date -u +%FT%TZ)  query=$Q"
 echo "-- containers"; docker compose ps --format '{{.Name}}  {{.Status}}'
 docker ps --filter name=kloudkart_freshness --format '{{.Names}}  {{.Status}}'
 echo "-- job process (spark container)"
-docker compose exec -T spark pgrep -af "stream_job.py --version $V" | grep -v pgrep || echo "NOT RUNNING"
+docker compose exec -T spark pgrep -af "spark_ingester.py --version $V" | grep -v pgrep || echo "NOT RUNNING"
 echo "-- checkpoint checkpoints/$Q: newest offset vs newest commit (offset > commit = a batch in flight or interrupted)"
 O=$(ls checkpoints/$Q/offsets 2>/dev/null | grep -E '^[0-9]+$' | sort -n | tail -1); C=$(ls checkpoints/$Q/commits 2>/dev/null | grep -E '^[0-9]+$' | sort -n | tail -1)
 echo "offsets/ newest=${O:-none}   commits/ newest=${C:-none}"

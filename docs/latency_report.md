@@ -31,8 +31,8 @@ A file's rows must be queryable in PostgreSQL **within 30 seconds of the file la
 - **How to reproduce:**
 
   ```bash
-  bash scripts/latency_run.sh normal20 --minutes 20
-  bash scripts/latency_run.sh flash10  --minutes 10 --flash-sale
+  bash scripts/measure_latency.sh normal20 --minutes 20
+  bash scripts/measure_latency.sh flash10  --minutes 10 --flash-sale
   python tools/latency_stats.py evidence/latency_normal20/file_latency.csv
   ```
 

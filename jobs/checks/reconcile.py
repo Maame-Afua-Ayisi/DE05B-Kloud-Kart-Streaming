@@ -32,7 +32,7 @@ import time
 from decimal import Decimal
 from pathlib import Path
 
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "common"))   # jobs/common
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "core"))   # jobs/core
 import parsing as P  # noqa: E402
 import scoreboard as SB  # noqa: E402
 

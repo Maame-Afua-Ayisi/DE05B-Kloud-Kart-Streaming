@@ -48,7 +48,7 @@ The Spark job stays in the repo, tested and able to take over on the same tables
 
 ### Alternative A: Spark Structured Streaming (what was built first)
 
-- **How it would work:** `jobs/ingest/stream_job.py`. The file source tracks which files are done in a checkpoint; `foreachBatch` writes through the shared writer.
+- **How it would work:** `jobs/ingest/spark_ingester.py`. The file source tracks which files are done in a checkpoint; `foreachBatch` writes through the shared writer.
 - **Why it is attractive:**
   - The checkpoint is a well-understood way to track progress.
   - The same code can scale out to a cluster, and could read from a message queue later.

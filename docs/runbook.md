@@ -7,7 +7,7 @@ For the on-call data engineer. You don't need to have seen the code. Every comma
 ```
 storefront ──CSV files every ~3 s──▶ landing/            (host folder, mounted in the spark container)
                                         │
-             spark container: stream_job.py (Spark Structured Streaming, query "stream_v1")
+             spark container: spark_ingester.py (Spark Structured Streaming, query "stream_v1")
                every 5 s: list new files → parse → ONE PostgreSQL transaction per batch
                processed files are moved to checkpoints/landing_archive/
                progress kept in checkpoints/stream_v1/  (offsets/ = batches planned, commits/ = batches finished)
@@ -15,7 +15,7 @@ storefront ──CSV files every ~3 s──▶ landing/            (host folder,
              db container (PostgreSQL): raw_events, quarantine, scoreboard_minute,
                                          batch_ledger, file_ingest_log, views (scoreboard_today …)
                                         │
-             kloudkart_freshness container: freshness_monitor.py, every 15 s → email to Mailpit (http://localhost:8025)
+             kloudkart_freshness container: freshness_alert.py, every 15 s → email to Mailpit (http://localhost:8025)
 ```
 
 | Thing | Where |
@@ -33,18 +33,18 @@ storefront ──CSV files every ~3 s──▶ landing/            (host folder,
 ```bash
 docker compose up -d --build          # db + spark containers
 bash scripts/apply_sql.sh             # safe to repeat: creates anything missing
-bash scripts/start_job.sh v1          # the streaming job, detached
-bash scripts/start_monitor.sh         # Mailpit + freshness monitor
+bash scripts/start_spark_ingester.sh v1          # the streaming job, detached
+bash scripts/start_freshness_alert.sh         # Mailpit + freshness monitor
 bash scripts/status.sh                # check it (section 3)
 ```
 
-- **Stop the job gracefully:** `bash scripts/stop_job.sh`. The batch in progress either commits or rolls back; both are safe.
+- **Stop the job gracefully:** `bash scripts/stop_spark_ingester.sh`. The batch in progress either commits or rolls back; both are safe.
 - **Stop the monitor:** `docker rm -f kloudkart_freshness`.
-- **Restart the job:** `bash scripts/stop_job.sh && bash scripts/start_job.sh v1`. It resumes from its checkpoint; nothing is re-counted.
+- **Restart the job:** `bash scripts/stop_spark_ingester.sh && bash scripts/start_spark_ingester.sh v1`. It resumes from its checkpoint; nothing is re-counted.
 
-> ⚠️ `start_job.sh` refuses to start a second copy of the same version. Don't work around that.
+> ⚠️ `start_spark_ingester.sh` refuses to start a second copy of the same version. Don't work around that.
 
-- **What `start_job.sh` tells you.** It waits for the job to report `query_started`, which takes 20 s to about 2 min after a long idle.
+- **What `start_spark_ingester.sh` tells you.** It waits for the job to report `query_started`, which takes 20 s to about 2 min after a long idle.
   - It prints `started stream_v1` only once the job is really up.
   - If the job dies during start-up (a bad argument, a missing table), it prints `FAILED:` with the error lines and exits 1. Fix what the error says and run it again.
   - After 3 minutes with no confirmation, it prints `WARNING` and exits 1. Then check the log yourself.
@@ -55,16 +55,16 @@ bash scripts/status.sh                # check it (section 3)
 It writes the same tables, with the same duplicate protection, as the streaming job. **Run one or the other, never both:** the database would stay correct, but the ledger and latency views get confusing.
 
 ```bash
-bash scripts/stop_job.sh                                   # stop the streaming job first
-bash scripts/start_simple.sh                               # prints "started simple_v1" or FAILED + log tail
-docker compose exec spark pkill -f simple_ingester.py      # stop it
+bash scripts/stop_spark_ingester.sh                        # stop the streaming job first
+bash scripts/start_python_ingester.sh                      # prints "started simple_v1" or FAILED + log tail
+bash scripts/stop_python_ingester.sh                       # stop it
 docker compose exec spark python3 /opt/kloudkart/jobs/checks/reconcile.py --query simple_v1 --wait-idle 120
 ```
 
 - **It has no checkpoint.** "What's done" is the `file_ingest_log` table, read at start-up, so there is nothing to delete or archive.
-- **Its Drill 1** is the same as section 5: kill it, start it, reconcile. Rehearsed twice with `scripts/drill1_simple.sh`, both 13/13.
+- **Its Drill 1** is the same as section 5: kill it, start it, reconcile. Rehearsed twice with `scripts/drill1_kill_python_ingester.sh`, both 13/13.
 - **Its Drill 2:** stop it, create and backfill the new table (steps 3–4 in section 6), then start it with `--scoreboards "v1,<spec>"`. This has not been rehearsed.
-- **The monitor and `status.sh`** count a file as loaded whichever engine committed it. Use `bash scripts/status.sh simple` for the ingester's ledger and latency. Its job-process line only knows the streaming job, so check the process with `docker compose exec spark pgrep -af simple_ingester`.
+- **The monitor and `status.sh`** count a file as loaded whichever engine committed it. Use `bash scripts/status.sh python` for the ingester's ledger and latency. Its job-process line only knows the streaming job, so check the process with `docker compose exec spark pgrep -af simple_ingester`.
 
 ## 3. Healthy, stuck or dead?
 
@@ -91,13 +91,13 @@ The email subject is `[Kloud Kart] FIRING: shopper numbers stale (N s > 30 s)`.
 2. **`bash scripts/status.sh`.** Read the table in section 3.
 3. **Job `NOT RUNNING` (dead):**
    - `tail -5 checkpoints/logs/stream_v1.log`. Note the last error line for the post-mortem.
-   - `bash scripts/start_job.sh v1`.
+   - `bash scripts/start_spark_ingester.sh v1`.
    - Within about 1 minute the backlog drains: watch `pending` fall to 0 in `status.sh`.
    - Then `docker compose exec spark python3 /opt/kloudkart/jobs/checks/reconcile.py --wait-idle 120`, which must end `RESULT: PASS`.
 4. **Job running but stuck** (no `batch_committed` for more than 1 minute while files are pending):
    - **Database reachable?** `docker compose ps`: db must be `healthy`. If not: `docker compose up -d db`. The job retries 5 times, then stops. Go to step 3.
    - **CPU or memory pinned?** `docker stats --no-stream`. If spark sits at 200% CPU and the ledger shows huge batches, it's a backlog: it drains by itself. Watch for 5 minutes.
-   - **Still stuck after 5 minutes:** `bash scripts/stop_job.sh` (graceful), then `bash scripts/start_job.sh v1`. If graceful stop fails after 30 s: `bash scripts/stop_job.sh --kill`. That is safe: see section 5.
+   - **Still stuck after 5 minutes:** `bash scripts/stop_spark_ingester.sh` (graceful), then `bash scripts/start_spark_ingester.sh v1`. If graceful stop fails after 30 s: `bash scripts/stop_spark_ingester.sh --kill`. That is safe: see section 5.
 5. **Job running, batches committing, but latency high** (flash sale, laptop busy):
    - Check `docker stats`. Something else on the host may be eating CPU.
    - The alert reminds you every 15 minutes while it lasts and sends `RESOLVED` when 2 checks in a row are under 30 s.
@@ -116,14 +116,14 @@ Either way: nothing lost, nothing counted twice.
 **Recovery:**
 1. `bash scripts/status.sh`. Confirm `NOT RUNNING`. Note the newest offset vs commit (for example offset 812, commit 811 = batch 812 was in flight).
 2. **Don't touch the checkpoint folder.** Don't delete or edit anything in `checkpoints/stream_v1/`.
-3. `bash scripts/start_job.sh v1`.
+3. `bash scripts/start_spark_ingester.sh v1`.
 4. Wait for `query_started`, then for the first `batch_committed` or `batch_skipped_already_committed` with the in-flight batch id: `grep '"batch_id": 812' checkpoints/logs/stream_v1.log`.
 5. Prove it: `docker compose exec spark python3 /opt/kloudkart/jobs/checks/reconcile.py --wait-idle 120`. It must print `RESULT: PASS (13/13 checks)`. Save the output: `... > evidence/drill1_live_reconcile.txt`.
 6. Record kill time, detection time (the alert email time) and recovery time for `postmortem.md`.
 
-**If the whole spark container was killed or restarted** (`docker ps` shows it `Exited`, or `status.sh` can't reach it): run `docker compose up -d spark` first, then steps 1–6. The checkpoint and logs live on your disk, so nothing in them is lost. The freshness monitor runs outside the spark service and keeps alerting meanwhile; check it with `docker ps | grep kloudkart_freshness`. Rehearsed: `scripts/drill1_container.sh`, 13/13, alert fired 45 s after the kill.
+**If the whole spark container was killed or restarted** (`docker ps` shows it `Exited`, or `status.sh` can't reach it): run `docker compose up -d spark` first, then steps 1–6. The checkpoint and logs live on your disk, so nothing in them is lost. The freshness monitor runs outside the spark service and keeps alerting meanwhile; check it with `docker ps | grep kloudkart_freshness`. Rehearsed: `scripts/drill1_kill_spark_container.sh`, 13/13, alert fired 45 s after the kill.
 
-To rehearse: `bash scripts/drill1_rehearse.sh db` (kill during the PostgreSQL write), `bash scripts/drill1_rehearse.sh spark` (kill between offset and commit) or `bash scripts/drill1_container.sh` (kill the whole container). Each writes a timeline to `evidence/drill1_*`. `bash scripts/rehearsals_all.sh` runs every Drill 1 and Drill 2 rehearsal from a clean state (about 30 minutes; it resets test data).
+To rehearse: `bash scripts/drill1_kill_spark_job.sh db` (kill during the PostgreSQL write), `bash scripts/drill1_kill_spark_job.sh spark` (kill between offset and commit) or `bash scripts/drill1_kill_spark_container.sh` (kill the whole container). Each writes a timeline to `evidence/drill1_*`. `bash scripts/rehearse_all_drills.sh` runs every Drill 1 and Drill 2 rehearsal from a clean state (about 30 minutes; it resets test data).
 
 ## 6. Drill 2: ship a scoreboard change the checkpoint can't absorb
 
@@ -138,8 +138,8 @@ Examples: 1-minute → 5-minute windows; group by city or device as well; a diff
 
 ```bash
 # the change, as table:window:dims   (dims: city, device, or city+device; empty = category only)
-bash scripts/drill2_ship.sh v1 v2 "scoreboard_5min:5 minutes:"
-bash scripts/drill2_ship.sh v1 v2 "scoreboard_minute_city:1 minute:city"
+bash scripts/drill2_ship_scoreboard_change.sh v1 v2 "scoreboard_5min:5 minutes:"
+bash scripts/drill2_ship_scoreboard_change.sh v1 v2 "scoreboard_minute_city:1 minute:city"
 ```
 
 It does, with a timestamp per step in `evidence/drill2_v2_<time>/steps.log`:
@@ -153,7 +153,7 @@ It does, with a timestamp per step in `evidence/drill2_v2_<time>/steps.log`:
 **If step 5 fails** (the script prints `5 FAILED: stream_v2 did not start`):
 - Nothing is lost. v1 is stopped, its checkpoint is archived, and the new table is backfilled. Files simply wait in `landing/`, and the freshness alert will fire within about a minute.
 - Read the last lines it printed (usually a typo in the spec, or a missing table) and fix it.
-- Re-run only step 5 by hand: `bash scripts/start_job.sh v2 --scoreboards "v1,<your spec>"`.
+- Re-run only step 5 by hand: `bash scripts/start_spark_ingester.sh v2 --scoreboards "v1,<your spec>"`.
 - Then reconcile: `docker compose exec spark python3 /opt/kloudkart/jobs/checks/reconcile.py --query stream_v1,stream_v2 --scoreboards "v1,<your spec>" --wait-idle 120`.
 
 This happened in rehearsal on 2026-12-17: a spec containing a space was split by the start script (since fixed). v2 started 7 minutes late, caught up 43 files in its first batch, and reconcile passed 17/17 (`evidence/drill2_v2_*/steps.log`).
@@ -169,9 +169,9 @@ This happened in rehearsal on 2026-12-17: a spec containing a space was split by
 **If the change is a sliding window** (for example the last 5 minutes, updated every minute): don't ship a new table. It's a view over `scoreboard_minute` (sum of the last 5 one-minute rows). Write the view and run reconcile.
 
 **Roll back:**
-1. `bash scripts/stop_job.sh`
+1. `bash scripts/stop_spark_ingester.sh`
 2. `mv checkpoints/archive/stream_v1_<time> checkpoints/stream_v1`
-3. `bash scripts/start_job.sh v1`
+3. `bash scripts/start_spark_ingester.sh v1`
 
 v1 resumes where it stopped. Files processed only by v2 are already in `raw_events`, and v1 doesn't re-list archived files, so the v1 scoreboard needs `docker compose exec spark python3 /opt/kloudkart/jobs/checks/reconcile.py --repair` to pick up their windows.
 

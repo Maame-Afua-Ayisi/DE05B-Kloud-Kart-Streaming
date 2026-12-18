@@ -1,0 +1,51 @@
+2026-12-18T10:13:05Z A. Drill 1 x2 + Drill 2 (window change)
+NOTICE:  table "scoreboard_5min" does not exist, skipping
+NOTICE:  table "scoreboard_minute_city" does not exist, skipping
+2026-12-18T10:14:38.824Z KILL -9 sent (inside the container) to pid(s) 2394 2400 2448
+2026-12-18T10:14:42.037Z IN FLIGHT: batch 9 was planned (offset written) but its PostgreSQL transaction never committed (rolled back) -> on restart Spark re-runs 9 in full, once
+RESULT: PASS (13/13 checks)
+2026-12-18T10:17:15.509Z KILL -9 sent (inside the container) to pid(s) 3464 3470 3518
+2026-12-18T10:17:18.565Z IN FLIGHT: batch 34 was planned (offset written) but its PostgreSQL transaction never committed (rolled back) -> on restart Spark re-runs 34 in full, once
+RESULT: PASS (13/13 checks)
+RESULT: PASS (17/17 checks)
+RESULT: PASS (17/17 checks)
+2026-12-18T10:22:44Z rehearsals end
+2026-12-18T10:22:44Z B. Drill 2: add a per-city breakdown
+NOTICE:  table "scoreboard_minute_city" does not exist, skipping
+started stream_v1; log: checkpoints/logs/stream_v1.log
+2026-12-18T10:24:30.775Z 0 begin: old=stream_v1 new=stream_v2 new_spec='scoreboard_minute_city:1 minute:city' keep_old=yes (old job was maintaining: "scoreboards": ["scoreboard_minute"])
+2026-12-18T10:24:31.407Z 1 stopping stream_v1 gracefully
+2026-12-18T10:24:36.382Z 1 files still in landing at cut-over (re-read by v2; PK makes any overlap a no-op): 3
+2026-12-18T10:24:36.806Z 1 old checkpoint: newest offset=17 newest commit=17
+2026-12-18T10:24:36.908Z 2 archiving old checkpoint (not deleting)
+2026-12-18T10:24:37.209Z 2 checkpoints/stream_v1 -> checkpoints/archive/stream_v1_20261218T102430Z
+2026-12-18T10:24:37.328Z 3 creating new scoreboard table
+2026-12-18T10:24:39.897Z 3 created scoreboard_minute_city (sql/004_scoreboard_minute_city.sql)
+2026-12-18T10:24:40.003Z 4 backfilling scoreboard_minute_city from raw_events
+2026-12-18T10:24:41.341Z 5 starting stream_v2 on new checkpoint checkpoints/stream_v2, scoreboards=v1,scoreboard_minute_city:1 minute:city
+2026-12-18T10:24:54.353Z 5 stream_v2 started
+2026-12-18T10:24:54.452Z 6 waiting for catch-up, then reconciling both versions
+RESULT: PASS (17/17 checks)
+2026-12-18T10:25:28.004Z 6 done. Old checkpoint kept at checkpoints/archive/stream_v1_20261218T102430Z until the new version is proven (runbook: when to delete)
+2026-12-18T10:29:01Z B. feed done; final reconcile of both versions
+RESULT: PASS (17/17 checks)
+2026-12-18T10:29:07Z C. Drill 1: kill the whole spark container
+NOTICE:  table "scoreboard_5min" does not exist, skipping
+started stream_v1; log: checkpoints/logs/stream_v1.log
+2026-12-18T10:30:39.783Z rehearsal start, query=stream_v1; job state before: offsets=14 commits=14 ledger=14
+ Container de05b-kloud-kart-streaming-spark-1 Killed 
+2026-12-18T10:30:40.986Z spark container KILLED (SIGKILL to the container: job, Python workers and JVM all gone)
+2026-12-18T10:30:43.840Z state after kill: offsets newest=14 commits newest=14 ; ledger newest=14 ; writer DB sessions still open=0
+2026-12-18T10:30:43.927Z no batch in flight at the instant of the kill (offset == commit == 14)
+raw_events rows at kill: 1854
+2026-12-18T10:30:49.789Z RECOVER per runbook: docker compose up -d spark; scripts/start_spark_ingester.sh v1
+ Container de05b-kloud-kart-streaming-spark-1 Started 
+started stream_v1; log: checkpoints/logs/stream_v1.log
+2026-12-18T10:31:03.960Z job restarted
+{"ts": "2026-12-18T10:30:36.302+00:00", "event": "batch_committed", "batch_id": 14, "files": 1, "data_rows": 60, "quarantined": 0, "inserted": 57, "duplicates": 3, "windows": 6, "max_landed_to_commit_s": 3.3, "took_s": 0.91}
+2026-12-18T10:31:29.200Z rehearsal end (reconcile runs after the feed stops)
+2026-12-18T10:33:24Z C. feed done; final reconcile
+RESULT: PASS (13/13 checks)
+NOTICE:  table "scoreboard_5min" does not exist, skipping
+NOTICE:  table "scoreboard_minute_city" does not exist, skipping
+2026-12-18T10:33:33Z all rehearsals end

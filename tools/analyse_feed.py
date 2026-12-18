@@ -29,7 +29,7 @@ import statistics
 import sys
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "jobs" / "common"))
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "jobs" / "core"))
 import parsing as P  # noqa: E402
 
 RE_NAME = re.compile(r"^events_(\d{6})_(\d{8}T\d{6})\.csv$")
