@@ -1,0 +1,18 @@
+# Fresh-clone reproduce test, 2026-12-18 08:52-08:58 UTC, machine: docs/machine.md
+# git clone of commit 174ced9 into an empty folder; .env copied in (not printed, not committed);
+# original project's containers stopped (volumes kept); clone got NEW volumes (kk_clone_pgdata: raw_events=0 at start).
+# Steps followed exactly as README "Reproduce end to end":
+#   docker compose up -d --build           08:53:16 -> containers healthy
+#   bash scripts/apply_sql.sh              001, 002, 003 applied, "schema ok"
+#   bash scripts/start_job.sh v1           08:53:31 -> 08:53:47 "started stream_v1" (confirmed query_started)
+#   python event_generator.py --cohort cohort_1 --out ./landing --minutes 3   -> 60 files, 4718 rows
+#   bash scripts/status.sh                 files_last_10min=60 p50=4.2 s p95=6.8 s max=10.6 s
+#   reconcile.py --wait-idle 120           RESULT: PASS (13/13 checks)
+# README query: SELECT * FROM scoreboard_today_totals
+        category        | views | add_to_carts | purchases | units | revenue_ghs | cart_to_purchase_rate |         last_updated          
+------------------------+-------+--------------+-----------+-------+-------------+-----------------------+-------------------------------
+ Groceries              |   866 |          135 |        27 |    36 |     7365.33 |                 0.200 | 2026-12-18 08:56:56.129722+00
+ Phones and Accessories |  1279 |          183 |        38 |    48 |    76843.71 |                 0.208 | 2026-12-18 08:56:56.129802+00
+ Appliances             |   892 |          137 |        40 |    49 |   195720.47 |                 0.292 | 2026-12-18 08:56:56.129811+00
+ Fashion                |   897 |          125 |        19 |    28 |     8784.74 |                 0.152 | 2026-12-18 08:56:56.129799+00
+(4 rows)
