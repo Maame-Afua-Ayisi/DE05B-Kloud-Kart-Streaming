@@ -165,7 +165,7 @@ def run_checks(conn, args, specs) -> tuple[Report, dict]:
         # a file committed by more than one query version (Drill 2 overlap) keeps its first record
         cur.execute(
             "SELECT DISTINCT ON (source_file) source_file, data_rows, inserted, duplicates, quarantined, "
-            "physical_lines, header_lines FROM file_ingest_log WHERE query_name = ANY(%s) "
+            "physical_lines, header_lines, batch_id, query_name FROM file_ingest_log WHERE query_name = ANY(%s) "
             "ORDER BY source_file, committed_at",
             (args.queries,),
         )
@@ -196,6 +196,14 @@ def run_checks(conn, args, specs) -> tuple[Report, dict]:
             (args.queries,),
         )
         raw_by_job, raw_by_repair = cur.fetchone()
+        cur.execute("SELECT to_regclass('repair_log') IS NOT NULL")
+        repairs = (0, 0)
+        if cur.fetchone()[0]:
+            cur.execute(
+                "SELECT count(*), coalesce(sum(events_inserted),0) FROM repair_log WHERE query_name = ANY(%s)",
+                (args.queries,),
+            )
+            repairs = cur.fetchone()
         cur.execute("SELECT now()")
         db_now = cur.fetchone()[0]
 
@@ -335,6 +343,8 @@ def run_checks(conn, args, specs) -> tuple[Report, dict]:
         f"ledger {ledger_inserted} over {ledger_batches} batches, raw rows written by the job {raw_by_job}, "
         f"by reconcile --repair {raw_by_repair}",
     )
+    # the audit trail: a repair that restored job rows leaves the ledger check passing, so say it happened
+    print(f"      repairs on record: {repairs[0]} ({repairs[1]} events re-inserted); see table repair_log")
 
     # daily purchases, the Finance figure
     days = C.defaultdict(lambda: [0, Decimal("0.00")])
@@ -351,6 +361,7 @@ def run_checks(conn, args, specs) -> tuple[Report, dict]:
         "quarantine": quarantine,
         "per_file": per_file,
         "short": short,
+        "logged": logged,
         "missing": missing,
         "qmissing": qm,
         "pending": pending,
@@ -361,7 +372,14 @@ def run_checks(conn, args, specs) -> tuple[Report, dict]:
 
 def repair(conn, args, specs, ctx):
     """Insert what's missing, idempotently, and log it. Touches only rows the
-    feed proves should exist; never deletes."""
+    feed proves should exist; never deletes.
+
+    A missing event whose file the job read in full was written by the job and
+    removed later, so it goes back under that file's own query and batch: the
+    table is restored to what the job wrote and its ledger agrees again. An event
+    the job never read (its file was committed short, e.g. read half-written)
+    is marked batch_id -1, so the ledger check still shows the job skipped it.
+    Every repair is recorded in repair_log either way."""
     valid, quarantine = ctx["valid"], ctx["quarantine"]
     ids = ctx["missing"]
     qkeys = ctx["qmissing"]
@@ -396,16 +414,22 @@ def repair(conn, args, specs, ctx):
             "city text, device text) ON COMMIT DROP"
         )
         n_ins = 0
+        short = set(ctx["short"])
         for eid in sorted(ids):
             e = valid[eid]
             row = [e[c] if c != "event_time" else e[c].replace(tzinfo=UTC) for c in cols]
+            rec = ctx["logged"].get(e["source_file"])
+            if rec is not None and e["source_file"] not in short:
+                owner, batch = rec[-1], rec[-2]  # the job wrote it: restore as it was
+            else:
+                owner, batch = args.query, -1  # the job never wrote it
             cur.execute(
                 f"""WITH i AS (INSERT INTO raw_events ({", ".join(cols)}, query_name, batch_id)
-                            VALUES ({", ".join(["%s"] * len(cols))}, %s, -1)
+                            VALUES ({", ".join(["%s"] * len(cols))}, %s, %s)
                             ON CONFLICT (event_id) DO NOTHING
                             RETURNING source_file, category, event_time, city, device)
                             INSERT INTO ins SELECT * FROM i""",
-                row + [args.query],
+                row + [owner, batch],
             )
             n_ins += cur.rowcount
         for f, ln in sorted(qkeys):

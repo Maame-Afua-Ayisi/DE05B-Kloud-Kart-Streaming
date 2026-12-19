@@ -13,7 +13,7 @@ bash scripts/stop_spark_ingester.sh
 docker compose exec -T db sh -c 'psql -v ON_ERROR_STOP=1 -q -U "$POSTGRES_USER" -d "$POSTGRES_DB"' <<'SQL'
 DO $$ DECLARE t text; BEGIN
   FOR t IN SELECT tablename FROM pg_tables WHERE schemaname='public'
-             AND (tablename IN ('raw_events','quarantine','batch_ledger','file_ingest_log')
+             AND (tablename IN ('raw_events','quarantine','batch_ledger','file_ingest_log','repair_log')
                   OR tablename LIKE 'scoreboard%') LOOP
     EXECUTE format('TRUNCATE %I', t);
   END LOOP; END $$;

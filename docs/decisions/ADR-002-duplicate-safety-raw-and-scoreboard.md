@@ -73,8 +73,10 @@ All four happen in **one** PostgreSQL transaction per micro-batch (ADR-001).
   - **Exactly-once in effect** for both raw events and the scoreboard, even though Spark's `foreachBatch` delivery is at-least-once. The idempotent writes (PK, ledger, recompute) make the second delivery a no-op.
   - **The scoreboard can be rebuilt from raw events at any moment.** That is the whole Drill 2 strategy.
   - **Proved, not claimed:** the reconciler (`jobs/checks/reconcile.py`) recounts everything from the files on disk.
-    - After 60 live files plus a 30-file replay: 4,657 events, 0 inserted by the replay, **13/13 checks PASS**.
-    - A deliberate sabotage (5 events deleted, one window inflated by 3) produced **7 FAILs**, and `--repair` restored both.
+    - After 70 live files plus a 30-file replay (2,406 rows): 5,524 events, 0 inserted by the replay, **13/13 checks PASS**.
+    - A deliberate sabotage (5 events deleted, one window inflated by 3) produced **6 FAILs** (7/13 pass). `--repair` restored both: **13/13 PASS** after repair.
+    - Repair puts a deleted row back under the batch that originally wrote it, so the job's ledger agrees again. A row the job never wrote (its file was read half-written) is marked as a repair row, so the ledger check still exposes it. Every repair stays recorded in `repair_log`, and each reconcile prints "repairs on record".
+    - Run of 2026-12-19, [evidence](../../evidence/replay_sabotage_20261219T150053Z/NOTE.md). An earlier run on 2026-12-18 ended at 12/13 because repair then marked every restored row as a repair row; that run led to this change ([note](../../evidence/replay_sabotage_20261218T160251Z/NOTE.md)).
 - **What this costs:**
   - **The PK index on `event_id` grows forever** (one entry per event, about 1.5 M a year at 4,000 orders a day, which is small for PostgreSQL).
   - **Every batch pays a recount of its touched windows.**

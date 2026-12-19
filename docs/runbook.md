@@ -212,7 +212,7 @@ It re-reads every landed file (landing + archive) with the shared rules and comp
 | scoreboard window differs | the scoreboard was changed outside the pipeline | `reconcile.py --repair` (rebuilds from raw) |
 | ledger ≠ rows written by the job | rows deleted or changed out of band | stop, investigate |
 
-`--repair` only inserts what the files prove is missing and rebuilds scoreboard rows from raw events. It never deletes.
+`--repair` only inserts what the files prove is missing and rebuilds scoreboard rows from raw events. It never deletes. A deleted row the job had written goes back under its original batch, so the ledger check passes again once everything is restored; a row the job never wrote is marked as a repair row. Each repair is kept in the `repair_log` table, and every reconcile prints "repairs on record".
 
 ## 9. Traps
 

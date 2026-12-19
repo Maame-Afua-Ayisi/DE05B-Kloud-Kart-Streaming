@@ -91,7 +91,7 @@ Credentials come only from `PG*` environment variables, which psycopg reads itse
 
 - **The job killed mid-batch (Drill 1).** The open transaction rolls back. Spark re-runs the batch from its offset log, and the ledger has no row for it, so it runs in full, once.
 - **The job killed after COMMIT but before Spark records the batch as done.** Spark re-runs the batch, finds its ledger row, and skips it. *By design; shown in the Drill 1 rehearsals (runbook / postmortem).*
-- **A whole-afternoon re-upload.** `ON CONFLICT (event_id) DO NOTHING` inserts zero rows. Measured: 30 replayed files, 0 inserted, reconciliation PASS.
+- **A whole-afternoon re-upload.** `ON CONFLICT (event_id) DO NOTHING` inserts zero rows. Measured 2026-12-19: 30 replayed files (2,406 rows), 0 inserted, reconciliation 13/13 PASS ([evidence](../../evidence/replay_sabotage_20261219T150053Z/NOTE.md)).
 - **A brief database outage.** Five retries with backoff (2–10 s), then the job stops. The freshness alert fires and the runbook restarts it. No partial batch is possible.
 - **Two job instances started by mistake.** The advisory lock serialises their writes, and the ledger makes a batch id already committed a no-op. *By design; not tested.* `scripts/start_spark_ingester.sh` also refuses to start a second copy.
 - **Tripling, with a flash sale on top (64.9 events/s): yes, measured.** The same write path held a steady p95 of 9.1 s at 100 events/s and stayed under 30 s up to 250 events/s on the shared folder (500 on a Docker volume); every load-test step reconciled 13/13 ([loadtest_results.md](../loadtest_results.md)). It breaks at 350 events/s on the shared folder, about 5× the design peak.

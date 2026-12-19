@@ -1,0 +1,18 @@
+15:00:54 start; job must be idle first
+RESULT: PASS (13/13 checks)
+15:01:18 before replay: raw_events=5524 ledger_inserted=5524 files_logged=70
+15:01:34 replay source: events_000009_20261219T145703.csv .. events_000068_20261219T150002.csv (60 files)
+re-uploading 30 file(s) that already landed once
+RESULT: PASS (13/13 checks)
+replay batch (id|files|rows|inserted|duplicates): 9|9|659|0|656
+replay batch (id|files|rows|inserted|duplicates): 10|21|1747|0|1736
+15:06:34 after replay: raw_events=5524 ledger_inserted=5524 files_logged=100
+15:06:37 sabotage: delete 5 raw events; add 3 purchases to scoreboard_minute (Appliances, 2026-12-19 15:00:00+00)
+DELETE 5
+UPDATE 1
+15:06:59 after sabotage: raw_events=5519 ledger_inserted=5524 files_logged=100
+15:07:18 sabotaged: 6 FAIL lines; RESULT: FAIL (7/13 checks)
+repair: inserted 5 events, 0 quarantine rows, corrected 0 file logs
+RESULT: PASS (13/13 checks)
+15:08:03 after repair: raw_events=5524 ledger_inserted=5524 files_logged=100
+15:08:03 done: evidence/replay_sabotage_20261219T150053Z
