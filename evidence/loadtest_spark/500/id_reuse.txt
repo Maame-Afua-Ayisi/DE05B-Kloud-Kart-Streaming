@@ -1,3 +1,16 @@
-# 500 ev/s step (2026-12-17 15:26-15:30 UTC), all files in landing + archive, parsed with jobs/parsing.py
-valid rows 89578, distinct event_ids 88660, ids carried by >1 different event (time, session, category, type): 289
-examples: ['e-f32a056d88046', 'e-710f929e197ed', 'e-340d9f0c2e3a6']
+# 500 ev/s step (2026-12-17 15:26-15:30 UTC), all files in landing + archive, parsed with jobs/parsing.py (now jobs/core/parsing.py)
+# Reformatted 2026-12-19 into labelled fields; the three counts and the examples are unchanged.
+# "Downstream" figures are from reconcile.txt in this folder.
+
+valid rows in the files:                         89,578
+distinct event_ids among them:                   88,660
+event_ids carried by >1 different event:            289   (different time, session, category or type)
+examples:                                        e-f32a056d88046, e-710f929e197ed, e-340d9f0c2e3a6
+
+downstream, in the database:
+  raw_events rows:                               88,660   (one per event_id; reconcile "raw_events count" PASS)
+  valid rows not inserted (89,578 - 88,660):        918   (later copies under an id already stored)
+  reconcile result:                              13/13 PASS
+
+why: the simulator re-uses ids (data_findings F-14); at this volume that happens within one run.
+The pipeline keeps the first copy of each id, by design (ADR-002), so no event is counted twice.

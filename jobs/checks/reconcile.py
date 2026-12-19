@@ -157,6 +157,15 @@ class Report:
         return all(ok for _, ok in self.results)
 
 
+def human_seconds(s: float) -> str:
+    """60 -> '60 s', 900 -> '15 min', 100000 -> '27.8 h': readable in a check line."""
+    if s < 120:
+        return f"{s:g} s"
+    if s < 7200:
+        return f"{s / 60:g} min" if s % 60 == 0 else f"{s / 60:.1f} min"
+    return f"{s / 3600:.1f} h"
+
+
 def run_checks(conn, args, specs) -> tuple[Report, dict]:
     rep = Report()
     with conn.transaction():
@@ -221,7 +230,7 @@ def run_checks(conn, args, specs) -> tuple[Report, dict]:
     rep.check(
         "pending files (landed, not committed) younger than grace",
         not stale,
-        f"{len(pending)} pending, {len(stale)} older than {args.grace}s: {stale[:5]}",
+        f"{len(pending)} pending, {len(stale)} older than {human_seconds(args.grace)}: {stale[:5]}",
     )
     missing_on_disk = [n for n in committed if n not in per_file]
     rep.check(

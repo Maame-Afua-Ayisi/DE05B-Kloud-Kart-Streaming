@@ -49,7 +49,7 @@ event_generator.py ──CSV every few s──▶ landing/
 You need Docker Desktop and Python 3. On Windows, you also need Git for Windows, because the scripts run in **Git Bash**. Host Python needs no packages ([requirements.txt](requirements.txt)). The pipeline's one dependency, psycopg, is pinned in `spark/Dockerfile`.
 
 ```bash
-export MSYS_NO_PATHCONV=1                    # Git Bash only: keeps /opt/... paths intact (see Windows notes)
+export MSYS_NO_PATHCONV=1                    # Git Bash: keeps /opt/... paths intact. Harmless in other bash shells; skip it in PowerShell
 
 cp .env.example .env                         # 1. type in the two passwords yourself; .env is never committed
 docker compose up -d --build                 # 2. PostgreSQL + Spark 4.1.3 (2 CPUs, 4 GB)
@@ -61,7 +61,7 @@ python event_generator.py --cohort <your-cohort> --out ./landing    # 5. the fee
 docker compose exec spark python3 /opt/kloudkart/jobs/checks/reconcile.py --wait-idle 120
 ```
 
-Step 4 by hand is `docker compose exec spark spark-submit /opt/kloudkart/jobs/ingest/spark_ingester.py --version v1`. This path was tested from an empty clone and reconciled 13/13 ([evidence](evidence/fresh_clone_test.txt); the start script was then named `start_job.sh`).
+Step 4 by hand is `docker compose exec spark spark-submit /opt/kloudkart/jobs/ingest/spark_ingester.py --version v1`. This path was tested from an empty clone and reconciled 13/13 ([evidence](evidence/fresh_clone_test.txt)).
 
 **One command instead of steps 2–4,** plus the freshness alert and the dashboard: `python run_all.py up`. Add `--engine python` to run the plain Python ingester that ADR-004 recommends. Then open:
 - **Dashboard** (read-only, this machine only): http://localhost:8050
@@ -85,7 +85,7 @@ SELECT * FROM daily_purchases;             -- Finance figure per UTC day, provis
 | Find and fix a problem | [runbook](docs/runbook.md): one section per alert and per drill |
 | Repair the database from the files | `reconcile.py --repair`: inserts only what the files prove is missing; every repair is logged |
 | Start a measured run from empty (**test data only**) | `bash scripts/reset_test_env.sh --yes` |
-| Restart one piece | its own script: `scripts/start_spark_ingester.sh v1`, `start_freshness_alert.sh`, `start_dashboard.sh` (runbook section 2) |
+| Restart one piece | its own script: `scripts/start_spark_ingester.sh v1`, `scripts/start_freshness_alert.sh`, `scripts/start_dashboard.sh` (runbook section 2) |
 
 
 **Windows notes:**
