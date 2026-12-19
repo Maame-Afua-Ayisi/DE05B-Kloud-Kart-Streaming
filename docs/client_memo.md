@@ -1,7 +1,9 @@
 # Memo to Nana
 
 **From:** Pipeline engineer, Kloud Kart live shopper activity trial
+
 **Date:** 18 December 2026
+
 **Subject:** Live shopper numbers: results, and what to do before the fashion sale
 
 ## What I found
