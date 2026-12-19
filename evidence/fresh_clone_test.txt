@@ -1,5 +1,5 @@
 # Fresh-clone reproduce test, 2026-12-18 08:52-08:58 UTC, machine: docs/machine.md
-# git clone of commit 369161d into an empty folder; .env copied in (not printed, not committed);
+# git clone of commit c826d5c into an empty folder; .env copied in (not printed, not committed);
 # original project's containers stopped (volumes kept); clone got NEW volumes (kk_clone_pgdata: raw_events=0 at start).
 # Steps followed exactly as README "Reproduce end to end":
 #   docker compose up -d --build           08:53:16 -> containers healthy

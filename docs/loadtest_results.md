@@ -192,4 +192,4 @@ Moving landing to a volume raised Spark's breaking point from 250â€“350 to 500â€
   - The test's own "has the backlog drained?" check counted a file twice while Spark was archiving it.
   - The reconciler ordered files by modification time, which archiving resets; it now uses the file's sequence number.
 
-  In both cases the data in the database was correct. Fixes: commit after `f12a5ee`.
+  In both cases the data in the database was correct. Fixes: commit after `81019de`.

@@ -18,3 +18,7 @@ __pycache__/
 .venv/
 truth*.json
 logs/
+
+# lab handout and agent prompt: kept locally, not published
+Module 5B - Lab Brief.docx
+module5b_agent_prompt.md

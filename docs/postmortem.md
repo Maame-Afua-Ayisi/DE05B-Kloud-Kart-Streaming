@@ -83,10 +83,10 @@ Anyone watching during those minutes saw numbers stuck at 13:46. There was no "d
 
 | # | Action | Owner | Status |
 |---|---|---|---|
-| 1 | Start script keeps each argument whole (`printf %q`) and passes nothing when there are no extras | Pipeline engineer | **Done**, 2026-12-17 (commit `f12a5ee`) |
+| 1 | Start script keeps each argument whole (`printf %q`) and passes nothing when there are no extras | Pipeline engineer | **Done**, 2026-12-17 (commit `81019de`) |
 | 2 | Drill 2 script stops with "5 FAILED" and the last log lines if the new version does not start | Pipeline engineer | **Done**, 2026-12-17 |
 | 3 | Monitor and status count a file as loaded if *any* version committed it | Pipeline engineer | **Done**, 2026-12-17 |
-| 4 | Start script waits for this launch's own start line (or the process exiting) and exits non-zero with the log tail on failure | Pipeline engineer | **Done**, 2026-12-18 (commit `d17b37b`) |
+| 4 | Start script waits for this launch's own start line (or the process exiting) and exits non-zero with the log tail on failure | Pipeline engineer | **Done**, 2026-12-18 (commit `f388655`) |
 | 5 | Monitor writes its alert state to disk and, on restart, resumes an open alert so it can still send "resolved" | Pipeline engineer | Open |
 | 6 | Drill 2 procedure: start the new version on its own checkpoint first, and stop the old one only after the new one commits a batch | Pipeline engineer + reviewer | Open: to be decided. It doubles the writers to the shared tables for a minute, which the event-ID key makes harmless, but it needs a rehearsal. |
 | 7 | Runbook: what to do when Drill 2 step 5 fails | On-call lead | **Done**: runbook section 6 |
